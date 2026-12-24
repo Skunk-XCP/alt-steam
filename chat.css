@@ -60,21 +60,17 @@ body:not(.in_global_drag) .quickAccessFriends.emptyQuickAccess{display:none!impo
 .chat_main *{scrollbar-color:#373840 transparent!important;scrollbar-width:thin}
 .chat_main :is(.AddFriendButton,.NewChatGroupButton,.friendSearchButton):hover svg{color:var(--neon-soft,#aa92ff)!important;fill:var(--neon-soft,#aa92ff)!important}
 
-.chat_main .emptyChatDialogs{
-  position:absolute!important;inset:0!important;transform:none!important;
-  width:auto!important;height:auto!important;max-width:none!important;margin:0!important;
-  display:flex!important;flex-direction:column;align-items:center;justify-content:center;
-  text-align:center;white-space:normal!important;color:#aaaeba!important;
-  padding:24px!important;font:0/0 "Segoe UI"!important;gap:12px;
+.alt-right .chat_main_flex{flex-direction:row-reverse!important}
+.alt-right .singlewindow .friendsListContainer:not(.collapsed){
+  border-right:none!important;border-left:1px solid #ffffff12!important;
+  width:var(--alt-list-width,308px)!important;
 }
-.emptyChatDialogs::before{
-  content:"Tes conversations";font:600 22px/1.3 "Segoe UI";letter-spacing:-.5px;color:#f6f6f7;
-  padding-top:82px;
-  background:center top/64px 64px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='20' fill='%23292048'/%3E%3Cg fill='none' stroke='%23aa92ff' stroke-width='2.3' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M21 18h18a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4H26l-9 6V22a4 4 0 0 1 4-4Z'/%3E%3Cpath d='M49 28v20l-8-5h-9M25 26h10m-10 5h6'/%3E%3C/g%3E%3C/svg%3E");
+.alt-compact .chat_main_flex :is(.multiChatDialog,.singleWindowDivider,.chatDialogs){display:none!important}
+.alt-compact .chat_main .chat_main_flex .friendsListContainer{
+  flex:1 1 100%!important;width:100%!important;max-width:none!important;
+  min-width:0!important;opacity:1!important;transition:none!important;border:none!important
 }
-.emptyChatDialogs::after{
-  content:"Choisis un contact ou un groupe pour discuter.";
-  max-width:260px;font:400 14px/1.5 "Segoe UI";letter-spacing:normal
-}
-
-
+.alt-floating .chat_main_flex :is(.friendsListContainer,.singleWindowDivider){display:none!important}
+.alt-floating .chat_main_flex .multiChatDialog{flex:1 1 100%!important;min-width:0!important;width:100%!important}
+.chat_main :is(.chatTabList,.ChatTabs,.chatTabSetContainer) [draggable=true]{cursor:grab!important}
+.alt-dragging,.alt-dragging *{cursor:grabbing!important;user-select:none!important}

@@ -12,11 +12,15 @@ Le programme est distribué sans signature numérique. Git et Node.js ne sont pa
 
 ## Mettre à jour
 
-Dans la roue dentée, clique sur **Vérifier les mises à jour**. Cette action interroge GitHub sans transmettre ta bibliothèque. Si une nouvelle version est disponible, ouvre la page GitHub, télécharge le ZIP, ferme Alt Steam et extrais le ZIP dans un nouveau dossier. Les préférences sont conservées dans ton profil Windows. Si tu as épinglé l’ancien exécutable, mets à jour ton raccourci.
+La version portable Windows vérifie les versions stables sur GitHub au démarrage puis toutes les quatre heures, sans transmettre ta bibliothèque. Quand une mise à jour est disponible, une flèche vers le haut dans un cercle apparaît après **Amis et chat**. Enregistre tes brouillons avant de cliquer. Alt Steam télécharge le ZIP, vérifie sa taille et son empreinte SHA-256, puis redémarre au même emplacement. Les préférences restent dans ton profil Windows.
+
+Le dossier doit être accessible en écriture et Windows PowerShell doit être disponible. Pour vérifier manuellement, ouvre les paramètres. Si tu utilises une ancienne version sans mise à jour intégrée ou si l’installation échoue, télécharge le dernier ZIP sur GitHub et extrais-le dans un nouveau dossier. En développement, la vérification manuelle ouvre la page des versions sans modifier le projet.
 
 ## Développement
 
 Sous Windows x64 avec Node.js 24, exécuter `npm ci`, puis `npm start`. Pour compiler un ZIP local, exécuter `node node_modules/electron/install.js` puis `npm run dist`.
+
+Pour tester le remplacement et le redémarrage sans publier, exécuter `node package-win.mjs --test` puis `node check-portable.mjs`. Le test utilise une copie temporaire et simule les réponses de GitHub.
 
 Pour publier un correctif depuis la branche main, commencer par enregistrer les modifications dans Git. Sur une copie de travail propre, lancer les commandes suivantes.
 
@@ -36,7 +40,11 @@ Sélectionner un jeu puis Jouer. Le client Steam reste nécessaire pour le lance
 
 **Amis et chat** ouvre steamcommunity.com/chat dans une fenêtre isolée. La session web persiste sur ce PC. Se déconnecter dans Steam Web après utilisation sur un PC partagé. La fermeture du launcher ferme aussi cette fenêtre. Les liens ouvrant de nouvelles fenêtres et les autorisations micro sont bloqués. **Liste d’amis Steam** sollicite le client natif pour utiliser sa session et ses fonctionnalités vocales.
 
-Tests locaux avec `npm test`. Vérification de l’interface dans un profil temporaire avec `npm start -- --smoke`. Ajouter `--check-chat` pour vérifier la redirection vers la connexion Steam.
+La fenêtre **Amis et chat** se réduit à la liste de contacts dès que le dernier onglet de discussion est fermé. Ouvrir une conversation rétablit les deux panneaux. Le bouton ⇄ à côté de ••• change le côté de la liste d’amis. Alt Steam mémorise ce côté et la largeur de chacun des deux modes.
+
+Glisser un onglet hors de la fenêtre détache le panneau de discussion avec ses onglets et ses brouillons. Un aperçu translucide suit la souris. Échap annule le glissement. La liste d’amis se prépare en arrière-plan dans la même session Steam. La croix ferme la fenêtre détachée. Pour revenir, déposer l’onglet sur la fenêtre des amis ou cliquer sur **Raccrocher**. Si une autre discussion est déjà ouverte à côté des amis, les deux panneaux de discussion échangent leur place.
+
+Tests locaux avec `npm test`. Vérification de l’interface dans un profil temporaire avec `npm start -- --smoke`. Ajouter `--check-chat` pour vérifier la redirection vers la connexion Steam, le détachement et le retour avec des conversations fictives.
 
 **Bibliothèque** combine les installations et les jeux, applications et démos des paquets locaux Steam (appinfo v42). Ce catalogue peut inclure des licences expirées ou d’autres comptes, ou omettre des titres absents du cache. Steam vérifie les droits à la demande d’installation. **Installés** limite la vue aux manifestes locaux. Le bouton à droite du tri alterne entre vignettes moyennes et grandes. Le choix est mémorisé sur ce PC.
 

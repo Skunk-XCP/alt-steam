@@ -10,7 +10,7 @@ const electron='node_modules/electron/dist'
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'alt-steam-build-'))
 const dir=path.join(temp,'Alt Steam')
 const app=path.join(dir,'resources','app')
-const output=path.resolve('release','Alt-Steam-'+version+'-Windows-x64.zip')
+const output=path.resolve('release',process.argv.includes('--test')?'test':'','Alt-Steam-'+version+'-Windows-x64.zip')
 function copy(src,dest){
   fs.mkdirSync(path.dirname(dest),{recursive:true})
   fs.copyFileSync(src,dest)
@@ -24,9 +24,9 @@ try{
   for(const locale of fs.readdirSync(path.join(electron,'locales')).filter(f=>f.endsWith('.pak')))
     copy(path.join(electron,'locales',locale),path.join(dir,'locales',locale))
   const files=[
-    'index.js','preload.js','catalog.js','library.js','chat.js','store.js','theme-views.js','updates.js',
+    'index.js','preload.js','catalog.js','library.js','chat.js','store.js','theme-views.js','updates.js','install-update.ps1',
     'index.html','ui.js','style.css','settings.css','settings.js','palette.js','glow.css',
-    'chat.html','chat.css','neon-32.png','alt-steam-neon.ico','check-chat.js','check-theme.js',
+    'chat.html','chat.css','chat-layout.js','neon-32.png','alt-steam-neon.ico','check-chat.js','check-theme.js',
     'node_modules/lucide/dist/umd/lucide.min.js','node_modules/lucide/LICENSE',
     'node_modules/@node-steam/vdf/package.json','node_modules/@node-steam/vdf/lib/index.js',
     'node_modules/@node-steam/vdf/license'

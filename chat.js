@@ -1,4 +1,4 @@
-const { BrowserWindow, WebContentsView, dialog, shell, Menu } = require('electron')
+const { app, BrowserWindow, WebContentsView, dialog, shell, Menu, screen } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
 const theme = ['glow.css','chat.css'].map(file=>fs.readFileSync(path.join(__dirname,file),'utf8')).join('\n')
@@ -6,45 +6,284 @@ const home = 'https://steamcommunity.com/chat/'
 const allowed = new Set(['https://steamcommunity.com','https://login.steampowered.com','https://store.steampowered.com'])
 
 function createChat(test) {
+  const preferences=path.join(app.getPath('userData'),'chat-layout.json')
+  let saved={}
+  try{saved=JSON.parse(fs.readFileSync(preferences,'utf8'))||{}}catch{}
+  let right=saved.right===true, compact=saved.compact===true, pending=compact
+  const valid=(n,min,fallback)=>Number.isInteger(n)&&n>=min&&n<=10000?n:fallback
+  let fullWidth=valid(saved.fullWidth,730,960),listWidth=valid(saved.listWidth,320,360)
+  function remember(){
+    try{fs.writeFileSync(preferences,JSON.stringify({right,fullWidth,listWidth,compact}))}
+    catch(error){console.warn('Disposition du chat non enregistrée',error.message)}
+  }
   const win = new BrowserWindow({
     icon:path.join(__dirname,'alt-steam-neon.ico'),
-    show:false, width:960, height:730, minWidth:730, minHeight:520,
+    show:false, width:compact?listWidth:fullWidth, height:730, minWidth:compact?320:730, minHeight:520,
     backgroundColor:'#0b0a19', titleBarStyle:'hidden',
     titleBarOverlay:{color:'#0b0a19',symbolColor:'#c9cbd1',height:48},
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}
   })
   win.setMenu(null)
-  const view = new WebContentsView({webPreferences:{
-    partition:'persist:steamchat',sandbox:true,contextIsolation:true,nodeIntegration:false
-  }})
-  const wc = win.remote = view.webContents
+  const panels=new Set()
+  let primary
+  let preview, replacement
   const isChat=url=>url.origin==='https://steamcommunity.com' && /^\/chat(\/|$)/.test(url.pathname)
   require('./theme-views').attach(win.webContents)
-  require('./theme-views').attach(wc,isChat)
-  view.setBackgroundColor('#0b0a19')
-  win.contentView.addChildView(view)
-  function resize(){
-    const [width,height] = win.getContentSize()
-    view.setBounds({x:0,y:48,width,height:height-48})
+  function size(panel){
+    const [width,height]=panel.host.getContentSize()
+    panel.view.setBounds({x:0,y:48,width,height:Math.max(0,height-48)})
   }
-  resize()
+  function resize(){if(primary?.host===win)size(primary)}
   win.on('resize',resize)
-  win.on('closed',()=>{if(!wc.isDestroyed())wc.close()})
-  wc.session.setPermissionRequestHandler((_,__,cb)=>cb(false))
-  wc.session.setPermissionCheckHandler(()=>false)
-  wc.setWindowOpenHandler(()=>({action:'deny'}))
-  function limit(event,url){
-    if(!allowed.has(new URL(url).origin)) event.preventDefault()
-  }
-  wc.on('will-navigate',limit)
-  wc.on('will-redirect',limit)
-  wc.on('dom-ready',()=>{
-    const url = new URL(wc.getURL())
-    if(isChat(url)){
-      wc.insertCSS(theme,{cssOrigin:'user'}).catch(console.error)
+  function setCompact(value){
+    pending=value
+    if(win.isDestroyed()||win.isMinimized()||win.isFullScreen())return
+    if(win.isMaximized()){
+      if(value)win.unmaximize()
+      return
     }
+    if(compact===value)return
+    const bounds=win.getBounds()
+    const area=screen.getDisplayMatching(bounds).workArea
+    if(compact)listWidth=bounds.width
+    else fullWidth=bounds.width
+    compact=value
+    const min=compact?320:730
+    const width=Math.max(min,Math.min(area.width,compact?listWidth:fullWidth))
+    const anchor=right?bounds.x+bounds.width-width:bounds.x
+    const x=Math.max(area.x,Math.min(anchor,area.x+area.width-width))
+    win.setMinimumSize(min,520)
+    win.setBounds({...bounds,x,width})
+    resize()
+  }
+  for(const event of ['unmaximize','restore','leave-full-screen']){
+    win.on(event,()=>setImmediate(()=>setCompact(pending)))
+  }
+  win.on('close',()=>{
+    const width=win.getNormalBounds().width
+    if(compact)listWidth=width
+    else fullWidth=width
+    remember()
+  })
+  const layoutPage=url=>isChat(url)||(test&&url.protocol==='data:')
+  function sendSide(){
+    win.webContents.executeJavaScript("document.querySelector('#swap').setAttribute('aria-pressed',"+right+")")
+    for(const panel of panels)if(panel.ready)panel.wc.send('alt-side',right)
+  }
+  function attach(panel,host){
+    if(panel.host)panel.host.contentView.removeChildView(panel.view)
+    panel.host=host
+    host.contentView.addChildView(panel.view)
+    host.remote=panel.wc
+    if(host===win)primary=panel
+    if(panel.ready)panel.wc.send('alt-floating',host!==win)
+    size(panel)
+  }
+  function discard(panel){
+    if(preview?.panel===panel)stopPreview()
+    panels.delete(panel)
+    panel.host?.contentView.removeChildView(panel.view)
+    if(!panel.wc.isDestroyed())panel.wc.close()
+  }
+  function dock(host){
+    if(win.isDestroyed()||host.isDestroyed())return
+    const panel=[...panels].find(p=>p.host===host)
+    if(!panel)return
+    if(panel.empty){
+      discard(panel)
+      host.destroy()
+      return
+    }
+    // Garder les deux vues vivantes si une autre discussion a été ouverte entre-temps.
+    const previous=primary
+    if(previous.empty)discard(previous)
+    attach(panel,win)
+    if(!previous.empty)attach(previous,host)
+    else host.destroy()
+    if(win.isMinimized())win.restore()
+    setCompact(false)
+    if(!test){win.show();panel.wc.focus()}
+  }
+  function position(point,width,height){
+    const area=screen.getDisplayNearestPoint(point).workArea
+    const x=Math.max(area.x,Math.min(point.x-80,area.x+area.width-width))
+    const y=Math.max(area.y,Math.min(point.y-68,area.y+area.height-height))
+    return {x,y,width,height}
+  }
+  function contains(host,point){
+    const b=host.getBounds()
+    return !host.isMinimized()&&point.x>=b.x&&point.x<b.x+b.width&&point.y>=b.y&&point.y<b.y+b.height
+  }
+  function stopPreview(){
+    if(!preview)return
+    clearInterval(preview.timer)
+    if(!preview.ghost.isDestroyed())preview.ghost.destroy()
+    preview=null
+  }
+  function dragBounds(panel,point){
+    const {width,height}=panel.host.getBounds()
+    return position(point,panel===primary?Math.max(440,width-listWidth):width,height)
+  }
+  function startPreview(panel){
+    if(preview||replacement||panel.empty||!panel.host)return
+    const ghost=new BrowserWindow({
+      ...dragBounds(panel,screen.getCursorScreenPoint()),show:false,frame:false,
+      skipTaskbar:true,focusable:false,alwaysOnTop:true,opacity:0.62,
+      backgroundColor:'#0b0a19',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}
+    })
+    ghost.setIgnoreMouseEvents(true)
+    require('./theme-views').attach(ghost.webContents)
+    const timer=setInterval(()=>{
+      if(ghost.isDestroyed()||panel.host.isDestroyed())return stopPreview()
+      const {x,y}=dragBounds(panel,screen.getCursorScreenPoint())
+      ghost.setPosition(x,y)
+    },16)
+    preview={panel,ghost,timer}
+    ghost.loadFile('chat.html',{hash:'preview'}).then(()=>{
+      if(!test&&!ghost.isDestroyed())ghost.showInactive()
+    }).catch(()=>{if(preview?.ghost===ghost)stopPreview()})
+  }
+  function cancelReplacement(){
+    if(!replacement)return
+    clearTimeout(replacement.timeout)
+    discard(replacement.list)
+    replacement=null
+    stopPreview()
+  }
+  function drop(panel,point){
+    const host=panel.host
+    if(panel.empty||!panel.ready||!host||replacement)return
+    if(host!==win&&contains(win,point))return dock(host)
+    if(contains(host,point))return
+    if(host!==win)return host.setBounds(dragBounds(panel,point))
+    // Garder la vue originale à l'écran jusqu'à ce que les contacts soient prêts.
+    const list=createPanel(true)
+    list.view.setBounds({x:0,y:0,width:listWidth,height:win.getContentSize()[1]-48})
+    if(preview){
+      clearInterval(preview.timer)
+      preview.ghost.setBounds(dragBounds(panel,point))
+      preview.ghost.webContents.executeJavaScript("document.querySelector('#preview').textContent='Détachement…'").catch(()=>{})
+    }
+    const fail=()=>{
+      if(replacement?.list!==list)return
+      cancelReplacement()
+      if(!test&&!win.isDestroyed())dialog.showMessageBox(win,{message:'Liste d’amis indisponible. La conversation reste ouverte ici.'})
+    }
+    replacement={panel,list,point,timeout:setTimeout(fail,15000)}
+    list.wc.loadURL(test?panel.wc.getURL():home).catch(fail)
+  }
+  function detach(){
+    const {panel,list,point,timeout}=replacement
+    if(panel!==primary||panel.empty||!panel.ready)return cancelReplacement()
+    clearTimeout(timeout)
+    replacement=null
+    stopPreview()
+    const floating=new BrowserWindow({
+      ...dragBounds(panel,point),
+      minWidth:400,minHeight:420,show:false,icon:path.join(__dirname,'alt-steam-neon.ico'),
+      titleBarStyle:'hidden',backgroundColor:'#0b0a19',
+      titleBarOverlay:{color:'#0b0a19',symbolColor:'#c9cbd1',height:48},
+      webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}
+    })
+    floating.setMenu(null)
+    require('./theme-views').attach(floating.webContents)
+    floating.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+    floating.webContents.on('will-navigate',(e,url)=>{
+      e.preventDefault()
+      if(url==='https://alt.invalid/dock')dock(floating)
+    })
+    floating.on('resize',()=>{
+      const current=[...panels].find(p=>p.host===floating)
+      if(current)size(current)
+    })
+    floating.on('close',()=>{
+      const current=[...panels].find(p=>p.host===floating)
+      if(current)discard(current)
+    })
+    attach(panel,floating)
+    attach(list,win)
+    setCompact(true)
+    floating.loadFile('chat.html',{hash:'dock'}).then(()=>{
+      if(!test&&!floating.isDestroyed()){floating.show();panel.wc.focus()}
+    }).catch(()=>dock(floating))
+  }
+  function createPanel(listOnly=false){
+    const additionalArguments=test?['--alt-layout-test']:[]
+    if(listOnly)additionalArguments.push('--alt-friends-only')
+    const view=new WebContentsView({webPreferences:{
+      preload:path.join(__dirname,'chat-layout.js'),additionalArguments,
+      partition:'persist:steamchat',sandbox:true,contextIsolation:true,nodeIntegration:false
+    }})
+    const wc=view.webContents
+    const panel={view,wc,empty:true,ready:false}
+    panels.add(panel)
+    require('./theme-views').attach(wc,isChat)
+    view.setBackgroundColor('#0b0a19')
+    wc.session.setPermissionRequestHandler((_,__,cb)=>cb(false))
+    wc.session.setPermissionCheckHandler(()=>false)
+    wc.setWindowOpenHandler(()=>({action:'deny'}))
+    function limit(event,url){
+      if(!allowed.has(new URL(url).origin))event.preventDefault()
+    }
+    wc.on('will-navigate',limit)
+    wc.on('will-redirect',limit)
+    const validEvent=e=>panels.has(panel)&&e.senderFrame===wc.mainFrame&&layoutPage(new URL(wc.getURL()))
+    wc.ipc.on('alt-compact',(event,value)=>{
+      if(!validEvent(event)||typeof value!=='boolean')return
+      panel.empty=value
+      if(panel===replacement?.list){
+        if(value)detach()
+        return
+      }
+      if(value&&replacement?.panel===panel)cancelReplacement()
+      if(panel===primary)setCompact(value)
+      else if(value)dock(panel.host)
+    })
+    wc.ipc.on('alt-drag-start',event=>{
+      if(validEvent(event))startPreview(panel)
+    })
+    wc.ipc.on('alt-drag-end',event=>{
+      if(validEvent(event)&&preview?.panel===panel&&!replacement)stopPreview()
+    })
+    wc.on('did-start-navigation',(_,url,inPlace,main)=>{
+      if(!main||inPlace)return
+      panel.ready=false
+      if(replacement?.panel===panel)cancelReplacement()
+      if(preview?.panel===panel)stopPreview()
+    })
+    wc.ipc.on('alt-tab-drop',(event,x,y)=>{
+      if(!validEvent(event)||!Number.isInteger(x)||!Number.isInteger(y))return
+      drop(panel,test?{x,y}:screen.getCursorScreenPoint())
+    })
+    wc.on('dom-ready',()=>{
+      if(!panels.has(panel))return
+      panel.ready=layoutPage(new URL(wc.getURL()))
+      if(panel.ready){
+        wc.insertCSS(theme,{cssOrigin:'user'}).catch(console.error)
+        wc.send('alt-side',right)
+        wc.send('alt-floating',!!panel.host&&panel!==primary)
+      }else if(panel===replacement?.list)cancelReplacement()
+      else if(panel===primary)setCompact(false)
+      else {panel.empty=true;dock(panel.host)}
+    })
+    return panel
+  }
+  attach(createPanel(),win)
+  function closeDetached(){
+    cancelReplacement()
+    stopPreview()
+    for(const panel of panels)if(panel!==primary){
+      discard(panel)
+      panel.host.destroy()
+    }
+  }
+  win.on('closed',()=>{
+    closeDetached()
+    if(!primary.wc.isDestroyed())primary.wc.close()
+    panels.clear()
   })
   async function load(){
+    const wc=primary.wc
     try {await wc.loadURL(home)}
     catch(err){
       if(test) throw err
@@ -62,7 +301,9 @@ function createChat(test) {
     {label:'Déconnecter ce compte d’Alt Steam…',click:async()=>{
       const {response}=await dialog.showMessageBox(win,{message:'Effacer la session web du chat sur ce PC ?',
         detail:'Le client Steam restera connecté.',buttons:['Annuler','Déconnecter'],cancelId:0})
+      const wc=primary.wc
       if(response!==1||wc.isDestroyed())return
+      closeDetached()
       await wc.loadURL('about:blank')
       await wc.session.clearStorageData()
       await load()
@@ -73,9 +314,15 @@ function createChat(test) {
   win.webContents.on('will-navigate',(e,url)=>{
     e.preventDefault()
     if(url==='https://alt.invalid/options')menu.popup({window:win})
+    if(url==='https://alt.invalid/swap'){
+      right=!right
+      remember()
+      sendSide()
+    }
   })
   win.ready = win.loadFile('chat.html').then(()=>{
     if(win.isDestroyed())return
+    sendSide()
     if(!test)win.show()
     return load()
   })

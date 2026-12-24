@@ -3,19 +3,61 @@
   const dialog=$('#appearance'),pad=$('#spectrum'),hue=$('#hue'),hex=$('#hex')
   action('version').then(v=>$('#version').textContent='Alt Steam '+v)
   const check=$('#checkUpdate'),status=$('#updateStatus')
-  check.onclick=async()=>{
-    check.disabled=true
-    status.textContent='Vérification sur GitHub…'
-    try{
-      const version=await action('checkUpdate')
-      status.textContent=version?'Version '+version+' disponible. Extrais le nouveau ZIP après avoir fermé Alt Steam.':'Tu utilises la dernière version.'
-      if(!version)return
-    }catch{
-      status.textContent='Vérification impossible. Consulte les versions sur GitHub.'
-    }finally{check.disabled=false}
-    check.textContent='Voir sur GitHub ↗'
-    check.onclick=()=>action('releases')
+  const button=$('#clientUpdate')
+  let available,portable=false,busy=false
+  function label(text){
+    button.title=text
+    button.setAttribute('aria-label',text)
   }
+  async function verify(manual){
+    if(busy)return
+    busy=true
+    check.disabled=true
+    if(manual)status.textContent='Vérification sur GitHub…'
+    try{
+      available=await action('checkUpdate')
+      check.onclick=onCheck
+      button.hidden=!available||!portable
+      if(available){
+        label('Installer Alt Steam '+available+' et redémarrer le client')
+        status.textContent='Alt Steam '+available+' disponible.'+(portable?' Le client redémarrera après installation.':'')
+        check.textContent=portable?'Mettre à jour':'Voir sur GitHub ↗'
+      }else{
+        check.textContent='Vérifier les mises à jour'
+        status.textContent=manual?'Tu utilises la dernière version.':''
+      }
+    }catch{
+      if(manual)status.textContent='GitHub indisponible. Réessaie plus tard.'
+    }finally{check.disabled=false;busy=false}
+  }
+  async function install(){
+    if(busy||!available||!portable)return
+    busy=button.disabled=check.disabled=true
+    button.replaceChildren(lucide.createElement(lucide.LoaderCircle))
+    label('Mise à jour en cours…')
+    status.textContent='Téléchargement et vérification de la mise à jour…'
+    toast(status.textContent)
+    try{await action('installUpdate',available)}
+    catch{
+      busy=button.disabled=check.disabled=false
+      button.replaceChildren(lucide.createElement(lucide.CircleArrowUp))
+      label('Réessayer la mise à jour vers Alt Steam '+available)
+      status.textContent='Échec de la mise à jour. Vérifie ta connexion et les droits du dossier Alt Steam.'
+      toast(status.textContent)
+      check.textContent='Voir sur GitHub ↗'
+      check.onclick=()=>action('releases')
+    }
+  }
+  button.onclick=install
+  const onCheck=()=>available?(portable?install():action('releases')):verify(true)
+  check.onclick=onCheck
+  action('updateMode').then(mode=>{
+    portable=mode.portable
+    if(mode.failed)toast('Installation interrompue. La version précédente a été restaurée.')
+    if(!portable)return
+    verify(false)
+    setInterval(()=>verify(false),4*60*60*1000)
+  })
   const valid=value=>/^#[0-9a-f]{6}$/i.test(value)
   let saved=valid(localStorage.neon)?localStorage.neon:fallback
   let color=saved,h=0,s=0,v=0

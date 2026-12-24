@@ -63,6 +63,9 @@ app.whenReady().then(async()=>{
   main.webContents.setWindowOpenHandler(()=>({action:'deny'}))
   main.webContents.on('will-navigate',e=>e.preventDefault())
   const store=require('./store')(main)
+  let installing=false
+  const updates=require('./updates')
+  const portable=app.isPackaged&&process.platform==='win32'&&process.arch==='x64'&&!smoke
   ipcMain.handle('action',async(e,action,id)=>{
     if(e.senderFrame!==main.webContents.mainFrame) throw Error('Accès refusé')
     if(action==='scan'){
@@ -84,7 +87,20 @@ app.whenReady().then(async()=>{
     }
     if(action==='chat') return openChat()
     if(action==='version')return app.getVersion()
-    if(action==='checkUpdate')return require('./updates').check(app.getVersion())
+    if(action==='updateMode')return {portable,failed:process.argv.includes('--update-failed')}
+    if(action==='checkUpdate')return updates.check(app.getVersion())
+    if(action==='installUpdate'){
+      if(!portable||installing)throw Error('Mise à jour indisponible')
+      installing=true
+      try{
+        await updates.install(app.getVersion(),id)
+        app.quit()
+      }catch{
+        installing=false
+        throw Error('Mise à jour impossible')
+      }
+      return
+    }
     if(action==='releases')return shell.openExternal(require('./updates').releases)
     if(action==='theme')return require('./theme-views').setColor(id)
     if(action==='transfers')return root?downloads(root):{rows:[],skipped:1}
@@ -164,12 +180,14 @@ app.whenReady().then(async()=>{
         await new Promise(resolve=>setTimeout(resolve,200))
         const ok=await wc.executeJavaScript(`(()=>{
           const tools=document.querySelector('#webTools'),refresh=document.querySelector('#refresh')
-          tools.hidden=false;refresh.hidden=true
+          const update=document.querySelector('#clientUpdate')
+          update.hidden=false;tools.hidden=false;refresh.hidden=true
           const fits=tools.getBoundingClientRect().right<=innerWidth-140 &&
             document.querySelector('#settings').offsetWidth>=36 &&
-            document.querySelectorAll('nav button svg').length===7 &&
+            document.querySelectorAll('nav button svg').length===8 &&
             document.querySelector('#search').offsetWidth>=120
-          tools.hidden=true;refresh.hidden=false
+          if(!fits)return JSON.stringify([innerWidth,tools.getBoundingClientRect().right,document.querySelectorAll('nav button svg').length,document.querySelector('#search').offsetWidth])
+          update.hidden=true;tools.hidden=true;refresh.hidden=false
           const layout=document.querySelector('#layout'), tile=document.querySelector('.tile')
           const medium=tile.offsetWidth
           layout.click()
@@ -179,7 +197,7 @@ app.whenReady().then(async()=>{
           return fits && enlarged && tile.offsetWidth===medium && localStorage.coverSize==='medium'
         })()`)
         console.log(width,ok)
-        if(!ok)return app.exit(1)
+        if(ok!==true)return app.exit(1)
       }
       wc.disableDeviceEmulation()
     }

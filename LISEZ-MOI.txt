@@ -17,8 +17,10 @@ peut être demandée séparément. La session du chat reste sur ce PC. Sur un PC
 partagé, utilise le menu ••• du chat pour la déconnecter après utilisation.
 
 Pour créer un raccourci, fais un clic droit sur Alt Steam.exe.
-Pour mettre à jour, clique sur la roue dentée puis sur Vérifier les mises à jour.
-Télécharge le ZIP Windows, ferme Alt Steam et extrais la nouvelle version dans un autre dossier.
+Alt Steam vérifie GitHub au démarrage puis toutes les quatre heures.
+Pour installer une mise à jour, clique sur la flèche cerclée après Amis et chat.
+Alt Steam redémarre automatiquement. Enregistre tes brouillons avant de cliquer.
+Si le dossier est protégé en écriture, extrais le dernier ZIP dans un nouveau dossier.
 https://github.com/Skunk-XCP/alt-steam/releases/latest
 
 Composants et licences
