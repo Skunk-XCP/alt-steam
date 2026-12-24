@@ -1,0 +1,40 @@
+#appearance{
+  margin:0;position:fixed;inset:76px 24px auto auto;width:348px;
+  background:linear-gradient(145deg,var(--neon-base,#1c1832),#10101e 80%);
+  color:white;border:1px solid var(--alt-rim);border-radius:20px;padding:20px 24px 24px;
+  box-shadow:0 20px 64px #000b,0 0 24px rgb(from var(--alt-violet) r g b/.13)
+}
+#appearance::backdrop{background:#03020b30}
+body:has(#appearance[open]) :is(button,summary,label){transition:none}
+#appearance h2{font-size:20px}
+.settingHead,.settingFoot,.colorRow{display:flex;align-items:center;gap:10px}
+.settingHead{justify-content:space-between;margin-bottom:16px}
+#appearance button{font-weight:500;gap:7px;color:#deddea}
+#appearance button:enabled:is(:hover,:focus-visible){color:white;box-shadow:var(--alt-glow)}
+#appearance :focus-visible{outline:2px solid var(--alt-light);outline-offset:3px}
+#spectrum{
+  height:172px;border-radius:10px;position:relative;cursor:crosshair;touch-action:none;
+  background:linear-gradient(transparent,black),linear-gradient(90deg,white,transparent),var(--tone)
+}
+#spectrum i,#hue::-webkit-slider-thumb{
+  appearance:none;width:16px;height:16px;border:2px solid white;border-radius:50%;
+  box-shadow:0 0 0 1px #0006,0 2px 6px #0007
+}
+#spectrum i{position:absolute;transform:translate(-50%,-50%);pointer-events:none}
+#hue{
+  appearance:none;display:block;width:100%;margin:22px 0;height:12px;border-radius:10px;cursor:pointer;
+  background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)
+}
+#sample{width:26px;height:26px;border-radius:8px;border:1px solid #ffffff44}
+#hex{width:92px;flex:none;border:1px solid #ffffff24;background:#080913;border-radius:8px;padding:9px;font:15px Consolas,monospace;text-transform:uppercase}
+#hex[aria-invalid]{border-color:#ff657d}
+#resetColor{margin-left:auto;font-size:13px}
+#resetColor svg{width:15px}
+.settingFoot{margin-top:20px;justify-content:end;border-top:1px solid #ffffff15;padding-top:18px}
+#appearance #saveColor{background:var(--neon-action,#732ada);color:white;padding-inline:20px}
+#saveColor:disabled{opacity:.4;cursor:default}
+#appearance{max-height:calc(100vh - 92px);overflow:auto;scrollbar-width:thin}
+#updates{margin-top:16px;border-top:1px solid #ffffff15;padding-top:12px;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
+#appearance #checkUpdate{padding:7px;color:var(--accent)}
+#updateStatus{font-size:13px;color:#deddea}
+#updateStatus:not(:empty){margin-top:6px}

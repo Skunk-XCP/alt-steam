@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' art:; object-src 'none'; base-uri 'none'">
+<title>Alt Steam</title><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="settings.css">
+<script defer src="node_modules/lucide/dist/umd/lucide.min.js"></script><script defer src="palette.js"></script><script defer src="ui.js"></script><script defer src="settings.js"></script></head>
+<body>
+<main>
+<header>
+<div class="brand"><img src="neon-32.png" alt="Alt Steam"><div>ALT<span>STEAM</span></div></div>
+<label><i data-lucide="search"></i><input id="search" type="search" placeholder="Rechercher un jeu" aria-label="Rechercher un jeu"><kbd>Ctrl K</kbd></label>
+<nav aria-label="Navigation">
+<button id="library" class="active" aria-label="Bibliothèque" title="Bibliothèque"><i data-lucide="library"></i></button>
+<button id="installed" aria-label="Installés" title="Installés"><i data-lucide="hard-drive"></i></button>
+<button id="favorites" aria-label="Favoris" title="Favoris"><i data-lucide="star"></i></button>
+<button id="news" aria-label="Nouveautés de la bibliothèque" title="Nouveautés de la bibliothèque"><i data-lucide="newspaper"></i></button>
+<button id="store" aria-label="Magasin" title="Magasin"><i data-lucide="shopping-bag"></i></button>
+<button id="downloads" aria-label="Téléchargements" title="Téléchargements"><i data-lucide="download"></i></button>
+<button id="chat" data-link="chat" aria-label="Amis et chat" title="Amis et chat"><i data-lucide="messages-square"></i></button>
+</nav>
+<button id="settings" title="Paramètres d’apparence" aria-label="Paramètres d’apparence" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
+<button id="refresh" title="Actualiser la bibliothèque" aria-label="Actualiser la bibliothèque"><i data-lucide="refresh-cw"></i></button>
+<div id="webTools" hidden>
+<button id="backStore" title="Retour" aria-label="Retour"><i data-lucide="arrow-left"></i></button>
+<button id="homeStore" title="Accueil" aria-label="Accueil"><i data-lucide="house"></i></button>
+<button id="reloadStore" title="Recharger" aria-label="Recharger"><i data-lucide="refresh-cw"></i></button>
+<button id="externalStore" data-link="store" title="Ouvrir dans Steam" aria-label="Ouvrir dans Steam"><i data-lucide="external-link"></i></button>
+</div>
+</header>
+<article>
+<section id="hero" hidden>
+<img id="back" alt=""><div class="shade"></div>
+<div class="info"><img id="logo" alt=""><h1></h1>
+<div id="meta"></div><div id="owners" hidden></div>
+<div class="actions"><button id="play"><i data-lucide="play"></i><span>Jouer</span></button><button id="star" title="Favori"><i data-lucide="star"></i></button><button id="details" title="Voir dans Steam"><i data-lucide="external-link"></i></button></div></div>
+</section>
+<div class="line"><h2>Bibliothèque</h2><b></b>
+<details id="friends"><summary><i data-lucide="users"></i><span>Amis</span><i data-lucide="chevron-down"></i></summary>
+<div id="profiles"></div></details>
+<button id="clearFriend" aria-label="Retirer le filtre ami" title="Retirer le filtre ami" hidden><i data-lucide="x"></i></button>
+<details id="order"><summary><i data-lucide="arrow-down-wide-narrow"></i><span>Activité récente</span><i data-lucide="chevron-down"></i></summary>
+<div>
+<button data-sort="played" class="active">Activité récente</button>
+<button data-sort="name">Nom de A à Z</button>
+<button data-sort="minutes">Temps de jeu</button>
+<button data-sort="size">Taille sur le disque</button>
+</div></details>
+<button id="layout" aria-controls="grid" aria-label="Agrandir les vignettes"></button></div>
+<div id="grid"></div><p id="empty"></p>
+</article>
+<div id="storePanel" hidden>
+<p id="storeStatus" role="status">Chargement du magasin…</p>
+</div>
+<div id="downloadPanel" hidden>
+<div class="downloadHeading"><h2>Téléchargements</h2><button data-link="downloads">Gérer dans Steam ↗</button></div>
+<div id="transfers"></div><p id="transferStatus" role="status"></p>
+</div>
+</main><output hidden></output>
+<dialog id="appearance" aria-labelledby="appearanceTitle">
+  <div class="settingHead"><h2 id="appearanceTitle">Couleur néon</h2><button id="cancelColor" aria-label="Annuler"><i data-lucide="x"></i></button></div>
+  <div id="spectrum" tabindex="0" role="group" aria-label="Saturation et luminosité, réglables avec les flèches"><i></i></div>
+  <input id="hue" type="range" min="0" max="359" aria-label="Teinte">
+  <div class="colorRow"><div id="sample"></div><input id="hex" aria-label="Code couleur hexadécimal" maxlength="7" spellcheck="false"><button id="resetColor"><i data-lucide="rotate-ccw"></i>Violet d’origine</button></div>
+  <div class="settingFoot"><button id="discard">Annuler</button><button id="saveColor">Appliquer</button></div>
+  <div id="updates"><span id="version"></span><button id="checkUpdate">Vérifier les mises à jour</button></div>
+  <div id="updateStatus" role="status"></div>
+</dialog>
+</body></html>

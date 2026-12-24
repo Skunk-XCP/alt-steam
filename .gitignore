@@ -1,0 +1,14 @@
+node_modules/
+*.log
+preview.png
+*-preview.png
+.env*
+*.lnk
+*.vdf
+*.acf
+*.zip
+*.pem
+*.pfx
+*.key
+Alt Steam.lnk
+release/

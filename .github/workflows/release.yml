@@ -1,0 +1,49 @@
+name: Publier Alt Steam
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Vérifier la version
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($version -notmatch '^\d+\.\d+\.\d+$' -or "v$version" -cne $env:GITHUB_REF_NAME) { throw 'Version et tag différents' }
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - run: npm test
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: release/*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+  publish:
+    needs: build
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+      - name: Publier le ZIP sur GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          file="Alt-Steam-${GITHUB_REF_NAME#v}-Windows-x64.zip"
+          unzip -tq "$file"
+          sha256sum "$file" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" "$file" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Alt Steam $GITHUB_REF_NAME" --notes "Windows 64 bits. Télécharge le ZIP Alt-Steam, extrais tout le dossier et lance Alt Steam.exe. Steam doit être installé. Application indépendante, non signée."

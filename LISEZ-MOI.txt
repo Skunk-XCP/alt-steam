@@ -1,0 +1,27 @@
+ALT STEAM   ·   Windows 64 bits
+
+Launcher indépendant pour Steam. Projet non officiel, sans affiliation avec Valve.
+Cette version de test ne possède pas de signature numérique.
+
+1. Installe Steam et connecte-toi à ton compte dans le client officiel.
+2. Extrais tout le ZIP dans un dossier de ton choix.
+3. Lance Alt Steam.exe depuis le dossier extrait. Garde les autres fichiers à côté.
+4. Si nécessaire, sélectionne le dossier principal de Steam contenant steamapps.
+   Le bouton Actualiser permet de relancer la détection.
+
+Le launcher lit les données locales de Steam. Les jeux, licences et téléchargements
+restent gérés par Steam. Les listes de jeux et d’amis peuvent être incomplètes.
+Les favoris et la couleur sont enregistrés dans ton profil Windows.
+Le magasin et le chat utilisent les pages officielles de Steam. Leur connexion
+peut être demandée séparément. La session du chat reste sur ce PC. Sur un PC
+partagé, utilise le menu ••• du chat pour la déconnecter après utilisation.
+
+Pour créer un raccourci, fais un clic droit sur Alt Steam.exe.
+Pour mettre à jour, clique sur la roue dentée puis sur Vérifier les mises à jour.
+Télécharge le ZIP Windows, ferme Alt Steam et extrais la nouvelle version dans un autre dossier.
+https://github.com/Skunk-XCP/alt-steam/releases/latest
+
+Composants et licences
+Electron et Chromium — voir LICENSE et LICENSES.chromium.html dans ce dossier.
+Lucide et @node-steam/vdf — licences dans resources/app/node_modules.
+Pictogramme Steam adapté à partir de Simple Icons. Steam est une marque de Valve.

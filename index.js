@@ -1,0 +1,245 @@
+const {app, BrowserWindow, ipcMain, protocol, shell, net, dialog} = require('electron')
+const path = require('node:path')
+const {pathToFileURL} = require('node:url')
+const fs = require('node:fs')
+const {scan,downloads} = require('./library')
+const smoke = process.argv.includes('--smoke')
+const {createChat} = require('./chat')
+const appId='AltSteam.Launcher'
+const icon=path.join(__dirname,'alt-steam-neon.ico')
+if(process.platform==='win32')app.setAppUserModelId(appId)
+if (smoke) app.setPath('userData',fs.mkdtempSync(path.join(app.getPath('temp'),'alt-test-')))
+protocol.registerSchemesAsPrivileged([{scheme:'art',privileges:{standard:true,secure:true}}])
+let main, chat, data
+function findSteam(){
+  const paths=[process.env.STEAM_PATH]
+  if(process.platform==='win32'){
+    try{
+      const reg=path.join(process.env.SystemRoot,'System32','reg.exe')
+      const output=require('node:child_process').execFileSync(reg,
+        ['query','HKCU\Software\Valve\Steam','/v','SteamPath'],
+        {windowsHide:true,encoding:'utf8',stdio:['ignore','pipe','ignore']})
+      paths.push(output.match(/SteamPath\s+REG_SZ\s+(.+)/i)?.[1]?.trim())
+    }catch{ /* Steam peut être installé sans clé utilisateur. */ }
+  }
+  paths.push(path.join(process.env['ProgramFiles(x86)']||'C:/Program Files (x86)','Steam'))
+  const config=path.join(app.getPath('userData'),'steam-folder.txt')
+  if(fs.existsSync(config))paths.splice(1,0,fs.readFileSync(config,'utf8').trim())
+  return paths.find(folder=>folder&&path.isAbsolute(folder)&&fs.existsSync(path.join(folder,'steamapps')))
+}
+function openChat(){
+  if (chat && !chat.isDestroyed()) {chat.show();chat.focus();return}
+  chat = createChat(smoke)
+  return chat.ready
+}
+app.whenReady().then(async()=>{
+  if(process.platform==='win32' && process.argv.includes('--shortcut')){
+    const file=path.join(__dirname,'Alt Steam.lnk')
+    const shortcutIcon=icon
+    const ok=shell.writeShortcutLink(file,'create',{
+      target:process.execPath,cwd:__dirname,args:'"'+__dirname+'"',
+      description:'Alt Steam',icon:shortcutIcon,iconIndex:0,appUserModelId:appId
+    })
+    if(!ok||shell.readShortcutLink(file).icon!==shortcutIcon) return app.exit(1)
+    const pinned=path.join(app.getPath('appData'),'Microsoft/Windows/Start Menu/Programs/Alt Steam.lnk')
+    if(fs.existsSync(pinned)){
+      const before=shell.readShortcutLink(pinned)
+      if(before.appUserModelId!==appId||before.target!==process.execPath)return app.exit(1)
+      if(!shell.writeShortcutLink(pinned,'update',{icon:shortcutIcon,iconIndex:0}))return app.exit(1)
+      const after=shell.readShortcutLink(pinned)
+      if(after.icon!==shortcutIcon||after.args!==before.args||after.appUserModelId!==appId)return app.exit(1)
+      console.log('Icône du menu Démarrer vérifiée')
+    }
+    if(!smoke)return app.quit()
+  }
+  let root=findSteam()
+  protocol.handle('art',req=>{
+    const file = data?.images.get(new URL(req.url).pathname.slice(1))
+    return file ? net.fetch(pathToFileURL(file).href) : new Response('',{status:404})
+  })
+  main = new BrowserWindow({icon,width:1360,height:890,minWidth:940,minHeight:660,show:!smoke,
+    titleBarStyle:'hidden',titleBarOverlay:{color:'#0b0a19',symbolColor:'#c9cbd1',height:54},
+    backgroundColor:'#0b0a19',webPreferences:{backgroundThrottling:!smoke,preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true}})
+  main.webContents.setWindowOpenHandler(()=>({action:'deny'}))
+  main.webContents.on('will-navigate',e=>e.preventDefault())
+  const store=require('./store')(main)
+  ipcMain.handle('action',async(e,action,id)=>{
+    if(e.senderFrame!==main.webContents.mainFrame) throw Error('Accès refusé')
+    if(action==='scan'){
+      if(!root&&!smoke){
+        const {filePaths}=await dialog.showOpenDialog(main,{
+          title:'Sélectionne le dossier de Steam qui contient steamapps',properties:['openDirectory']})
+        const folder=filePaths[0]
+        if(folder&&fs.existsSync(path.join(folder,'steamapps'))){
+          root=folder
+          fs.writeFileSync(path.join(app.getPath('userData'),'steam-folder.txt'),root)
+        }
+      }
+      if(!root){
+        data={games:[],images:new Map()}
+        return {games:[],skipped:1}
+      }
+      data=scan(root)
+      return {games:data.games,skipped:data.skipped}
+    }
+    if(action==='chat') return openChat()
+    if(action==='version')return app.getVersion()
+    if(action==='checkUpdate')return require('./updates').check(app.getVersion())
+    if(action==='releases')return shell.openExternal(require('./updates').releases)
+    if(action==='theme')return require('./theme-views').setColor(id)
+    if(action==='transfers')return root?downloads(root):{rows:[],skipped:1}
+    if(action==='shop')return store(id)
+    const links={friends:'steam://open/friends',downloads:'steam://open/downloads',store:'steam://store/'}
+    if(Object.hasOwn(links,action)) return shell.openExternal(links[action])
+    const game=data.games.find(g=>g.id===id)
+    if(!game) throw Error('Application inconnue')
+    if(action==='play') return shell.openExternal((game.installed?'steam://rungameid/':'steam://install/')+id)
+    if(action==='details') return shell.openExternal('steam://nav/games/details/'+id)
+  })
+  main.on('closed',()=>app.quit())
+  await main.loadFile('index.html')
+  if(smoke){
+    await new Promise(resolve=>setTimeout(resolve,1300))
+    if(!await main.webContents.executeJavaScript("document.querySelector('.brand img').naturalWidth>0"))return app.exit(1)
+    if(process.argv.includes('--check-glow')){
+      const wc=main.webContents
+      const css=await wc.insertCSS('*{transition:none!important}',{cssOrigin:'user'})
+      const selectors=['#store','#chat','#refresh','#layout','header label','#friends summary','#order summary','.tile']
+      if(await wc.executeJavaScript("!!document.querySelector('#owners button')"))selectors.push('#owners button')
+      for(const selector of selectors){
+        const [x,y]=await wc.executeJavaScript(`(()=>{
+          const r=document.querySelector('${selector}').getBoundingClientRect()
+          return [Math.round(r.left+r.width/2),Math.round(r.top+20)]
+        })()`)
+        wc.sendInputEvent({type:'mouseMove',x,y})
+        const target=selector==='.tile'?'.tile img':selector
+        let shadow=''
+        for(let attempt=0;attempt<20&&!shadow.includes('21px');attempt++){
+          await new Promise(resolve=>setTimeout(resolve,100))
+          shadow=await wc.executeJavaScript(`getComputedStyle(document.querySelector('${target}')).boxShadow`)
+        }
+        console.log(selector,shadow.includes('21px'))
+        if(!shadow.includes('21px'))return app.exit(1)
+      }
+      await wc.removeInsertedCSS(css)
+    }
+    if(process.argv.includes('--check-store')){
+      try{
+        const assert=require('node:assert/strict')
+        await main.webContents.executeJavaScript("document.querySelector('#downloads').click()")
+        await new Promise(resolve=>setTimeout(resolve,300))
+        assert.ok(await main.webContents.executeJavaScript("document.querySelector('#transferStatus').textContent.length"))
+        await main.webContents.executeJavaScript("document.querySelector('#store').click()")
+        const deadline=Date.now()+25000
+        while(!main.contentView.children[0]?.getVisible()&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,200))
+        const remote=main.contentView.children[0]
+        assert.equal(new URL(remote.webContents.getURL()).origin,'https://store.steampowered.com')
+        assert.ok(remote.getVisible())
+        console.log('Magasin',remote.getBounds())
+        assert.equal(remote.getBounds().width,main.getContentSize()[0])
+        await main.webContents.executeJavaScript("document.querySelector('#news').click()")
+        while(!main.contentView.children[0]?.getVisible()&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,200))
+        const hub=main.contentView.children[0].webContents
+        assert.match(hub.getURL(),/^https:\/\/store\.steampowered\.com\/news\b/)
+        assert.ok(main.contentView.children[0].getVisible())
+        await main.webContents.executeJavaScript("document.querySelector('#library').click()")
+        await new Promise(resolve=>setTimeout(resolve,1500))
+        assert.equal(main.contentView.children.length,0)
+        assert.ok(await main.webContents.executeJavaScript("document.querySelector('#storePanel').hidden && document.querySelector('article').offsetWidth>0 && !document.querySelector('.tile[title]')"))
+      }catch(err){console.error(err);return app.exit(1)}
+    }
+    if(process.argv.includes('--check-theme')){
+      try{await require('./check-theme')(main)}
+      catch(error){console.error(error);return app.exit(1)}
+    }
+    if(process.argv.includes('--preview')){
+      const shot=await main.webContents.capturePage()
+      fs.writeFileSync(path.join(__dirname,'preview.png'),shot.resize({width:980}).toPNG())
+    }
+    if(process.argv.includes('--check-nav')){
+      const wc=main.webContents
+      for(const width of [940,1100,1181,1360]){
+        wc.enableDeviceEmulation({screenPosition:'desktop',screenSize:{width,height:700},
+          viewPosition:{x:0,y:0},viewSize:{width,height:700},deviceScaleFactor:1,scale:1})
+        await new Promise(resolve=>setTimeout(resolve,200))
+        const ok=await wc.executeJavaScript(`(()=>{
+          const tools=document.querySelector('#webTools'),refresh=document.querySelector('#refresh')
+          tools.hidden=false;refresh.hidden=true
+          const fits=tools.getBoundingClientRect().right<=innerWidth-140 &&
+            document.querySelector('#settings').offsetWidth>=36 &&
+            document.querySelectorAll('nav button svg').length===7 &&
+            document.querySelector('#search').offsetWidth>=120
+          tools.hidden=true;refresh.hidden=false
+          const layout=document.querySelector('#layout'), tile=document.querySelector('.tile')
+          const medium=tile.offsetWidth
+          layout.click()
+          const large=tile.offsetWidth
+          const enlarged=large>medium && localStorage.coverSize==='large'
+          layout.click()
+          return fits && enlarged && tile.offsetWidth===medium && localStorage.coverSize==='medium'
+        })()`)
+        console.log(width,ok)
+        if(!ok)return app.exit(1)
+      }
+      wc.disableDeviceEmulation()
+    }
+    if(process.argv.includes('--check-friends')){
+      const ok=await main.webContents.executeJavaScript(`(()=>{
+        const shared=games.find(game=>game.owners.length>0)
+        if(!shared)return false
+        select(shared,false)
+        const id=shared.owners[0].id
+        const expected=games.filter(game=>game.owners.some(owner=>owner.id===id))
+        if($('#owners').childElementCount!==shared.owners.length)return false
+        $('#owners button').click()
+        if(friendId!==id||visible.length!==expected.length||$('#clearFriend').hidden)return false
+        $('#owners button').click()
+        if(visible.length!==games.length)return false
+        $('#friends summary').click()
+        Array.from($('#profiles').children).find(btn=>btn.dataset.friend===id).click()
+        if(friendId!==id||visible.length!==expected.length||$('#clearFriend').hidden)return false
+        $('#installed').click()
+        if(visible.length!==expected.filter(game=>game.installed).length)return false
+        $('#clearFriend').click()
+        $('#library').click()
+        return !friendId && visible.length===games.length
+      })()`)
+      console.log('Filtre ami',ok)
+      if(!ok)return app.exit(1)
+      // Le dernier changement de filtre recrée les jaquettes chargées à la demande.
+      await main.webContents.executeJavaScript("document.querySelector('.tile img[src]')?.decode()")
+    }
+    const result=await main.webContents.executeJavaScript(`(async()=>{
+      const count=document.querySelectorAll('.tile').length
+      const covers=[...document.querySelectorAll('.tile img')].filter(i=>i.naturalWidth).length
+      document.querySelector('#installed').click()
+      const installed=document.querySelectorAll('.tile').length
+      document.querySelector('#library').click()
+      document.querySelector('#order summary').click()
+      document.querySelector('[data-sort=minutes]').click()
+      const sorted=!document.querySelector('#order').open && document.querySelector('#order span').textContent==='Temps de jeu'
+      const remote=document.querySelector('.tile[data-status="Non installé"]')
+      remote?.click()
+      const install=!remote||document.querySelector('#play').textContent==='Installer'
+      document.querySelector('#star').click()
+      document.querySelector('#favorites').click()
+      const favorites=document.querySelectorAll('.tile').length
+      document.querySelector('#library').click()
+      document.querySelector('#search').value='zzzzzzzzzz'
+      document.querySelector('#search').dispatchEvent(new Event('input'))
+      return {count,covers,installed,sorted,install,favorites,filtered:document.querySelectorAll('.tile').length}
+    })()`)
+    if(process.argv.includes('--check-chat')){
+      try {
+        await openChat()
+        const url=new URL(chat.remote.getURL())
+        console.log(url.origin,url.pathname)
+        if(!url.pathname.startsWith('/login')) return app.exit(1)
+        await require('./check-chat')(chat)
+      } catch(error){console.error(error);return app.exit(1)}
+    }
+    console.log(JSON.stringify(result))
+    app.exit(result.count && result.covers && result.sorted && result.install && result.favorites===1 && !result.filtered ? 0 : 1)
+  }
+})
+

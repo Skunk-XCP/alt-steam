@@ -1,0 +1,25 @@
+{
+  "name": "alt-steam",
+  "version": "1.0.1",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "electron .",
+    "icon": "node build-icon.js",
+    "dist": "node package-win.mjs"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "dependencies": {
+    "@node-steam/vdf": "^2.2.0",
+    "electron": "^45.8.2",
+    "lucide": "^1.96.0"
+  },
+  "productName": "Alt Steam",
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "resedit": "^3.1.1",
+    "simple-icons": "^16.41.0"
+  }
+}
