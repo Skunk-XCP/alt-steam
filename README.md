@@ -26,7 +26,7 @@ npm version patch
 git push origin main --follow-tags
 ```
 
-Le tag créé par npm déclenche la compilation et la publication du ZIP sur GitHub Releases. Un simple push sans nouveau tag met uniquement le code à jour.
+Le tag créé par npm déclenche la compilation et la publication du ZIP sur GitHub Releases. Un simple push sans nouveau tag met uniquement le code à jour. Pour relancer manuellement une publication manquante, sélectionner le tag concerné dans le workflow « Publier Alt Steam ».
 
 ## Fonctionnement
 

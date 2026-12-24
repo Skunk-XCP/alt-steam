@@ -1,11 +1,13 @@
 name: Publier Alt Steam
 on:
+  workflow_dispatch:
   push:
     tags: ['v*']
 permissions:
   contents: read
 jobs:
   build:
+    if: startsWith(github.ref, 'refs/tags/v')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
