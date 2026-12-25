@@ -3,6 +3,23 @@ module.exports = async function checkChat(win,main){
   const wc = win.remote
   const run=code=>wc.executeJavaScript(code)
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+  async function checkHeader(host,name){
+    const controls=host.webContents
+    const ok=await controls.executeJavaScript(`(()=>{
+      const buttons=[...document.querySelectorAll('header a, #windowControls button')].filter(el=>el.offsetWidth)
+      return document.querySelectorAll('#windowControls button').length===3&&buttons.every((el,i)=>{
+        const rect=el.getBoundingClientRect()
+        return rect.right<=innerWidth&&rect.bottom<=48&&(!i||buttons[i-1].getBoundingClientRect().right<=rect.left)
+      })
+    })()`)
+    assert.ok(ok,name)
+    if(process.argv.includes('--check-controls')){
+      await controls.capturePage()
+      await wait(300)
+      const shot=await controls.capturePage({x:0,y:0,width:host.getContentSize()[0],height:48})
+      require('node:fs').writeFileSync(require('node:path').join(__dirname,name+'-preview.png'),shot.toPNG())
+    }
+  }
   async function until(condition){
     for(let i=0;i<60;i++){
       if(await condition())return
@@ -30,6 +47,7 @@ module.exports = async function checkChat(win,main){
   assert.equal(await run("document.querySelector('.multiChatDialog').offsetWidth"),0)
   assert.ok(await run("document.querySelector('.friendsListContainer').offsetWidth===innerWidth"))
   console.log('Liste seule',win.getBounds().width)
+  await checkHeader(win,'friends-controls')
   const open=()=>run("document.querySelector('.chatDialogs').innerHTML='<div class=chatWindow>Conversation</div>'")
   const close=()=>run("document.querySelector('.chatDialogs').innerHTML='<div class=emptyChatDialogs></div>'")
   await open()
@@ -92,6 +110,7 @@ module.exports = async function checkChat(win,main){
   assert.equal(win.getBounds().width,380)
   console.log('Onglet restauré exclu de la nouvelle liste')
   detached().setSize(510,550)
+  await checkHeader(detached(),'chat-controls')
   const list=win.getBounds()
   await drag(list.x+50,list.y+35)
   await until(()=>!detached()&&win.getBounds().width===840&&reversed())
@@ -116,7 +135,7 @@ module.exports = async function checkChat(win,main){
   console.log('Deux discussions ouvertes dans deux fenêtres, puis interverties')
   await dropOutside()
   const finalList=win.remote
-  detached().close()
+  await detached().webContents.executeJavaScript("document.querySelector('[data-window=close]').click()")
   await until(()=>wc.isDestroyed()&&!detached())
   assert.equal(win.remote,finalList)
   console.log('Croix de la fenêtre détachée sans raccrochage')
@@ -131,7 +150,7 @@ module.exports = async function checkChat(win,main){
   const expected=win.getBounds()
   assert.equal(screen.getDisplayMatching(expected).id,display.id)
   const closed=new Promise(resolve=>win.once('closed',resolve))
-  win.close()
+  await win.webContents.executeJavaScript("document.querySelector('[data-window=close]').click()")
   await closed
   const {app}=require('electron')
   const file=require('node:path').join(app.getPath('userData'),'chat-layout.json')

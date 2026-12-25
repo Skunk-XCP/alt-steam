@@ -19,7 +19,10 @@ html,body{background:var(--alt-night)!important;margin:0!important;padding:0!imp
   background:var(--neon-base,#141329)!important;box-shadow:none!important;border-color:#ffffff0d!important
 }
 .statusHeaderGlow{display:none!important}
-.currentUserContainer{padding:14px 16px!important}
+.currentUserContainer{
+  padding:14px 16px!important;
+  background:linear-gradient(112deg,color-mix(in srgb,var(--alt-violet) 12%,transparent),transparent 80%),var(--neon-base,#141329)!important
+}
 body:not(.in_global_drag) .quickAccessFriends.emptyQuickAccess{display:none!important}
 .friendsListSectionTitle,.groupChatSectionTitle,.friendListHeaderContainer .sectionTitle{
   background:var(--neon-base,#1a2039)!important;color:#c1c3ce!important;box-shadow:none!important;
@@ -30,7 +33,10 @@ body:not(.in_global_drag) .quickAccessFriends.emptyQuickAccess{display:none!impo
   border-radius:9px!important;margin-inline:7px!important;transition:background .15s ease;
   background-color:transparent!important;box-shadow:none!important
 }
-.friendlistListContainer .friend:hover,.ChatRoomListGroupItem:hover{background:#ffffff0d!important}
+.friendlistListContainer .friend:hover,.ChatRoomListGroupItem:hover{
+  background:color-mix(in srgb,var(--alt-violet) 12%,transparent)!important;
+  box-shadow:inset 2px 0 var(--alt-light)!important
+}
 .friendlistListContainer .friend.selected,.ChatRoomListGroupItem.selected,
 .chatTabSelector.active,.chatTabSelector.selected{background:linear-gradient(90deg,rgb(from var(--neon,#853aff) r g b / 0.220),rgb(from var(--neon-soft,#aa92ff) r g b / 0.039))!important;box-shadow:inset 2px 0 var(--alt-violet)!important}
 .friendlist .avatar,.friendlist .avatar img,.currentUserAvatar img,.ChatMessageBlock .avatar img{border-radius:9px!important}
@@ -41,7 +47,8 @@ body:not(.in_global_drag) .quickAccessFriends.emptyQuickAccess{display:none!impo
 .friendlist .online .richPresenceLabel,.friendlist .online .status{color:#7edac0!important}
 .friendlist .ingame .richPresenceLabel,.friendlist .ingame .status{color:#a7db80!important}
 .friendlist .groupName,.friendlist .groupCount{color:#adafbb!important;text-shadow:none!important}
-.singleWindowDivider{background:#292a31!important;border-color:transparent!important}
+.singleWindowDivider{background:var(--alt-night)!important;border-color:transparent!important}
+.singleWindowDivider:hover{background:var(--alt-rim)!important}
 .multiChatDialog,.chatWindow,.chatDialogs,.chatBody,.ChatHistoryContainer,.chat_main_flex{
   background:var(--alt-night)!important;box-shadow:none!important;border-color:#26272d!important
 }
@@ -50,7 +57,10 @@ body:not(.in_global_drag) .quickAccessFriends.emptyQuickAccess{display:none!impo
 }
 .chatEntry{background:var(--alt-night)!important;border:0!important;padding:10px 12px!important}
 .chatEntry .inputContainer,.chatEntry textarea,.chatEntry .ProseMirror,.socialInputContainer{
-  background:#1e2441!important;border-radius:10px!important;color:#f2f2f4!important;box-shadow:none!important
+  background:var(--neon-panel,#211e39)!important;border-radius:10px!important;color:#f2f2f4!important;box-shadow:none!important
+}
+.chat_main :is(.AddFriendButton,.NewChatGroupButton,.friendSearchButton,.chatTabSelector){
+  border-radius:8px!important;color:var(--alt-light)!important;transition:background .16s,box-shadow .16s
 }
 .chat_main :is(button,[role="button"],.AddFriendButton,.NewChatGroupButton,.friendSearchButton,.chatTabSelector):is(:hover,:focus-visible),
 .chat_main .socialInputContainer:focus-within,

@@ -3,6 +3,7 @@ const path = require('node:path')
 const {pathToFileURL} = require('node:url')
 const fs = require('node:fs')
 const {scan,downloads} = require('./library')
+const platforms=require('./platforms')
 const smoke = process.argv.includes('--smoke')
 const {createChat} = require('./chat')
 const appId='AltSteam.Launcher'
@@ -71,8 +72,9 @@ app.whenReady().then(async()=>{
   })
   const mainSize=require('./window-size')('launcher-size',{position:true})
   main = new BrowserWindow({icon,...mainSize.read(1360,890,940,660),minWidth:940,minHeight:660,show:!smoke,
-    titleBarStyle:'hidden',titleBarOverlay:{color:'#0b0a19',symbolColor:'#c9cbd1',height:54},
+    titleBarStyle:'hidden',
     backgroundColor:'#0b0a19',webPreferences:{backgroundThrottling:!smoke,preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true}})
+  require('./window-controls')(main)
   main.webContents.setWindowOpenHandler(()=>({action:'deny'}))
   main.webContents.on('will-navigate',e=>e.preventDefault())
   const store=require('./store')(main)
@@ -91,11 +93,12 @@ app.whenReady().then(async()=>{
           fs.writeFileSync(path.join(app.getPath('userData'),'steam-folder.txt'),root)
         }
       }
-      if(!root){
-        data={games:[],images:new Map()}
-        return {games:[],skipped:1}
-      }
-      data=scan(root)
+      const external=platforms.discover().catch(error=>{console.warn('Import des plateformes indisponible',error.code);return null})
+      const result=root?scan(root):{games:[],images:new Map(),skipped:1}
+      const items=await external
+      if(!items)result.skipped++
+      platforms.merge(result.games,items||[])
+      data=result
       return {games:data.games,skipped:data.skipped}
     }
     if(action==='chat') return openChat()
@@ -120,10 +123,14 @@ app.whenReady().then(async()=>{
     if(action==='shop')return store(id)
     const links={friends:'steam://open/friends',downloads:'steam://open/downloads',store:'steam://store/'}
     if(Object.hasOwn(links,action)) return shell.openExternal(links[action])
-    const game=data.games.find(g=>g.id===id)
+    const game=data.games.find(g=>g.id===(action==='play'?id?.game:id))
     if(!game) throw Error('Application inconnue')
-    if(action==='play') return shell.openExternal((game.installed?'steam://rungameid/':'steam://install/')+id)
-    if(action==='details') return shell.openExternal('steam://nav/games/details/'+id)
+    if(action==='play'){
+      const source=game.sources.find(s=>s.platform===id.platform)
+      if(!source)throw Error('Plateforme inconnue')
+      return platforms.launch(source,shell)
+    }
+    if(action==='details'&&game.sources.some(s=>s.platform==='steam'))return shell.openExternal('steam://nav/games/details/'+game.id)
   })
   mainSize.track(main)
   if(!smoke||process.argv.includes('--check-tray')){
@@ -145,6 +152,102 @@ app.whenReady().then(async()=>{
   await main.loadFile('index.html')
   if(smoke){
     await new Promise(resolve=>setTimeout(resolve,1300))
+    if(process.argv.includes('--check-controls')){
+      try{
+        const assert=require('node:assert/strict')
+        const wc=main.webContents
+        const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+        const click=key=>wc.executeJavaScript(`document.querySelector('[data-window="${key}"]').click()`)
+        const [x,y]=await wc.executeJavaScript(`(()=>{
+          const r=document.querySelector('[data-window="close"]').getBoundingClientRect()
+          return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]
+        })()`)
+        const crop={x:main.getContentSize()[0]-258,y:0,width:258,height:78}
+        const shot=await wc.capturePage(crop)
+        fs.writeFileSync(path.join(__dirname,'controls-preview.png'),shot.toPNG())
+        const transitions=await wc.insertCSS('*{transition:none!important}')
+        wc.sendInputEvent({type:'mouseMove',x:x-152,y:72})
+        await wait(100)
+        wc.sendInputEvent({type:'mouseMove',x,y})
+        await wait(600)
+        await wc.capturePage(crop)
+        await wait(300)
+        const hover=await wc.capturePage(crop)
+        fs.writeFileSync(path.join(__dirname,'controls-hover-preview.png'),hover.toPNG())
+        await wc.removeInsertedCSS(transitions)
+        main.showInactive()
+        await click('maximize')
+        await wait(500)
+        assert.ok(main.isMaximized())
+        assert.equal(await wc.executeJavaScript("document.querySelector('#windowControls .restore')?.title"),'Restaurer')
+        const move=async(x,y,ms=350)=>{
+          wc.sendInputEvent({type:'mouseMove',x:Math.round(x),y:Math.round(y)})
+          await wait(ms)
+        }
+        const logo=await wc.executeJavaScript("document.querySelector('.brand img').getBoundingClientRect().toJSON()")
+        for(const lateral of [false,true]){
+          await wc.executeJavaScript("document.querySelector('#webTools').hidden="+!lateral)
+          await move(logo.x+12,logo.y+12)
+          const menu=await wc.executeJavaScript("document.querySelector('#communityPanel').getBoundingClientRect().toJSON()")
+          assert.ok(menu.width>0)
+          await move(lateral?menu.left-3:logo.x+12,lateral?logo.y+12:menu.top-3)
+          assert.ok(await wc.executeJavaScript("!document.querySelector('#communityPanel').hidden"))
+          await move(menu.x+40,menu.y+18)
+          assert.ok(await wc.executeJavaScript("document.querySelector('#activity').matches(':hover')"))
+          await move(menu.right+12,menu.bottom+12,50)
+          await move(menu.x+40,menu.bottom-18)
+          assert.ok(await wc.executeJavaScript("document.querySelector('#profile').matches(':hover')"))
+          await move(logo.x+400,logo.y)
+          assert.ok(await wc.executeJavaScript("document.querySelector('#communityPanel').hidden"))
+        }
+        await wc.executeJavaScript("document.querySelector('#webTools').hidden=true")
+        console.log('Menu maximisé : passage lent et retour sur Profil OK')
+        await click('maximize')
+        await wait(500)
+        assert.ok(!main.isMaximized())
+        await click('minimize')
+        await wait(500)
+        assert.ok(main.isMinimized())
+        main.restore()
+        await wait(400)
+        await click('close')
+        await wait(300)
+        assert.ok(!main.isVisible()&&!main.isDestroyed())
+        console.log('Commandes de fenêtre OK')
+      }catch(error){console.error(error);return app.exit(1)}
+    }
+    for(let i=0;i<100&&!await main.webContents.executeJavaScript("!!document.querySelector('.tile')");i++)
+      await new Promise(resolve=>setTimeout(resolve,100))
+    if(process.argv.includes('--check-platforms')){
+      const wc=main.webContents
+      try{
+        const stats=await wc.executeJavaScript(`(()=>{
+          const stats=Object.fromEntries([...$('#platformList').children].map(b=>[b.dataset.platform,b.querySelector('small').textContent]))
+          const shared=games.find(g=>g.sources[0].platform==='steam'&&g.sources[1]?.platform==='ubisoft')
+          if(!shared)throw Error('Aucun jeu partagé Steam et Ubisoft')
+          $('#platformList [data-platform=ubisoft]').click()
+          select(shared,false)
+          if(source.platform!=='ubisoft'||visible.some(g=>!g.sources.some(s=>s.platform==='ubisoft')))throw Error('Filtre')
+          $('#sources button').click()
+          if(source.platform!=='steam')throw Error('Sélection Steam')
+          $('#sources button:nth-child(2)').click()
+          render()
+          if(source.platform!=='ubisoft')throw Error('Préférence de lancement')
+          const toggle=()=>{
+            $('#settings').click()
+            $('#integrations input[value=ubisoft]').click()
+            $('#saveColor').click()
+          }
+          toggle()
+          if(current.id!==shared.id||source.platform!=='steam'||$('#platformList [data-platform=ubisoft]'))throw Error('Masquage Ubisoft')
+          toggle()
+          if(source.platform!=='ubisoft'||games.length!==Number(stats['']))throw Error('Retour Ubisoft')
+          return stats
+        })()`)
+        console.log('Plateformes',stats)
+        await wc.executeJavaScript("document.querySelector('.tile img[src]')?.decode()")
+      }catch(error){console.error(error);return app.exit(1)}
+    }
     if(!await main.webContents.executeJavaScript("document.querySelector('.brand img').naturalWidth>0"))return app.exit(1)
     if(process.argv.includes('--check-glow')){
       const wc=main.webContents
@@ -171,22 +274,87 @@ app.whenReady().then(async()=>{
     if(process.argv.includes('--check-store')){
       try{
         const assert=require('node:assert/strict')
+        const wc=main.webContents
+        const [x,y]=await wc.executeJavaScript("(()=>{const r=document.querySelector('.brand img').getBoundingClientRect();return [Math.round(r.x+12),Math.round(r.y+12)]})()")
+        const expectPanel=async hidden=>{
+          for(let i=0;i<30;i++){
+            if(await wc.executeJavaScript("document.querySelector('#communityPanel').hidden")===hidden)return
+            await new Promise(resolve=>setTimeout(resolve,100))
+          }
+          assert.fail('Menu Activité, état attendu hidden='+hidden)
+        }
+        wc.sendInputEvent({type:'mouseMove',x:x+260,y})
+        await new Promise(resolve=>setTimeout(resolve,100))
+        wc.sendInputEvent({type:'mouseMove',x,y})
+        await expectPanel(false)
+        if(process.argv.includes('--preview-activity')){
+          await wc.capturePage()
+          await new Promise(resolve=>setTimeout(resolve,300))
+          const shot=await wc.capturePage({x:0,y:0,width:530,height:164})
+          fs.writeFileSync(path.join(__dirname,'activity-preview.png'),shot.toPNG())
+        }
+        wc.sendInputEvent({type:'mouseMove',x:x+260,y})
+        await expectPanel(true)
         await main.webContents.executeJavaScript("document.querySelector('#downloads').click()")
         await new Promise(resolve=>setTimeout(resolve,300))
         assert.ok(await main.webContents.executeJavaScript("document.querySelector('#transferStatus').textContent.length"))
         await main.webContents.executeJavaScript("document.querySelector('#store').click()")
         const deadline=Date.now()+25000
-        while(!main.contentView.children[0]?.getVisible()&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,200))
+        while((!main.contentView.children[0]?.getVisible()||main.contentView.children[0].webContents.isLoadingMainFrame())&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,200))
         const remote=main.contentView.children[0]
         assert.equal(new URL(remote.webContents.getURL()).origin,'https://store.steampowered.com')
         assert.ok(remote.getVisible())
         console.log('Magasin',remote.getBounds())
         assert.equal(remote.getBounds().width,main.getContentSize()[0])
         await main.webContents.executeJavaScript("document.querySelector('#news').click()")
-        while(!main.contentView.children[0]?.getVisible()&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,200))
+        while((!main.contentView.children[0]?.getVisible()||main.contentView.children[0].webContents.isLoadingMainFrame())&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,200))
         const hub=main.contentView.children[0].webContents
         assert.match(hub.getURL(),/^https:\/\/store\.steampowered\.com\/news\b/)
         assert.ok(main.contentView.children[0].getVisible())
+        await wc.executeJavaScript("document.querySelector('.brand').click()")
+        assert.ok(await wc.executeJavaScript("!document.querySelector('#communityPanel').hidden && document.querySelector('#profile').getBoundingClientRect().bottom<=78"))
+        assert.deepEqual(await wc.executeJavaScript("Array.from(document.querySelectorAll('#communityPanel button'),b=>b.textContent)"),['Activité','Profil'])
+        await wc.executeJavaScript("document.querySelector('#profile').click()")
+        const profileDeadline=Date.now()+20000
+        while((!main.contentView.children[0]?.getVisible()||main.contentView.children[0].webContents.isLoadingMainFrame())&&Date.now()<profileDeadline)await new Promise(resolve=>setTimeout(resolve,200))
+        const profile=main.contentView.children[0].webContents
+        assert.equal(profile.session,require('electron').session.fromPartition('persist:steamchat'))
+        const profileURL=new URL(profile.getURL())
+        console.log('Profil',profileURL.origin,profileURL.pathname)
+        assert.equal(profileURL.origin,'https://steamcommunity.com')
+        assert.match(profileURL.pathname,/^\/(login|my|profiles|id)\//)
+        await wc.executeJavaScript("document.querySelector('.brand').click()")
+        await wc.executeJavaScript("document.querySelector('#activity').click()")
+        const end=Date.now()+20000
+        while((!main.contentView.children[0]?.getVisible()||main.contentView.children[0].webContents.isLoadingMainFrame())&&Date.now()<end)await new Promise(resolve=>setTimeout(resolve,200))
+        const feed=main.contentView.children[0].webContents
+        assert.equal(feed.session,require('electron').session.fromPartition('persist:steamchat'))
+        const url=new URL(feed.getURL())
+        console.log('Activité',url.origin,url.pathname)
+        assert.equal(url.origin,'https://steamcommunity.com')
+        assert.match(url.pathname,/^\/(login|my\/home)/)
+        assert.ok(main.contentView.children[0].getVisible())
+        const fixture=`<!doctype html><style>.commentthread_entry_quotebox{padding:7px 7px 9px;border:1px solid}
+          textarea{width:100%;font:12px/14px sans-serif}</style>
+          <div class="blotter_status_entry"><div class="commentthread_entry_quotebox">
+          <textarea class="commentthread_textarea" style="height:600px!important" placeholder="Statut"></textarea>
+          </div><button>Publier</button></div>
+          <textarea class="commentthread_textarea" style="height:80px;box-sizing:border-box"></textarea>`
+        await feed.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(fixture))
+        const {styleActivity}=require('./store')
+        assert.equal(styleActivity(feed,url),undefined)
+        await styleActivity(feed,new URL('https://steamcommunity.com/id/exemple/home/'))
+        const sizes=await feed.executeJavaScript(`(()=>{
+          const [field,comment]=document.querySelectorAll('textarea')
+          const height=()=>field.parentElement.offsetHeight
+          const empty=height()
+          field.value='Test\\n'.repeat(30)
+          const long=height(),scroll=field.scrollHeight>field.clientHeight
+          field.value=''
+          return {empty,long,scroll,cleared:height(),comment:comment.offsetHeight}
+        })()`)
+        console.log('Champ de statut',sizes)
+        assert.deepEqual(sizes,{empty:46,long:130,scroll:true,cleared:46,comment:80})
         await main.webContents.executeJavaScript("document.querySelector('#library').click()")
         await new Promise(resolve=>setTimeout(resolve,1500))
         assert.equal(main.contentView.children.length,0)

@@ -9,8 +9,11 @@ Cette version de test ne possède pas de signature numérique.
 4. Si nécessaire, sélectionne le dossier principal de Steam contenant steamapps.
    Le bouton Actualiser permet de relancer la détection.
 
-Le launcher lit les données locales de Steam. Les jeux, licences et téléchargements
-restent gérés par Steam. Les listes de jeux et d’amis peuvent être incomplètes.
+Alt Steam détecte aussi les jeux du cache Ubisoft Connect et certaines installations
+Battle.net et EA app. Utilise le filtre Plateformes et les logos de la bannière
+pour choisir le client. Les jaquettes complémentaires proviennent d’Ubisoft et Steam.
+Les clients officiels gèrent les licences et les téléchargements. Les listes
+peuvent être incomplètes ou contenir des jeux auxquels tu n’as plus accès.
 Les favoris et la couleur sont enregistrés dans ton profil Windows.
 Le magasin et le chat utilisent les pages officielles de Steam. Leur connexion
 peut être demandée séparément. La session du chat reste sur ce PC. Sur un PC
@@ -28,4 +31,4 @@ https://github.com/Skunk-XCP/alt-steam/releases/latest
 Composants et licences
 Electron et Chromium — voir LICENSE et LICENSES.chromium.html dans ce dossier.
 Lucide et @node-steam/vdf — licences dans resources/app/node_modules.
-Pictogramme Steam adapté à partir de Simple Icons. Steam est une marque de Valve.
+Pictogrammes des plateformes issus de Simple Icons. Steam est une marque de Valve.

@@ -2,22 +2,26 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self' 'unsafe-inline'">
 <link rel="stylesheet" href="glow.css">
+<link rel="stylesheet" href="window-controls.css">
 <title>Amis et chat · Alt Steam</title>
 <style>
 body{margin:0;background:#0c1020;color:#f6f6f7;font:14px 'Segoe UI',sans-serif;user-select:none}
-header{height:47px;display:flex;align-items:center;gap:12px;padding:0 155px 0 17px;border-bottom:1px solid #ffffff13;app-region:drag}
+header{position:relative;height:47px;display:flex;align-items:center;gap:4px;padding:0 136px 0 15px;border-bottom:1px solid color-mix(in srgb,var(--alt-light) 20%,transparent);app-region:drag}
 img{width:24px;height:24px;filter:var(--neon-icon,hue-rotate(0deg)) var(--alt-aura)}
-header{background:radial-gradient(ellipse 230px 70px at 0 100%,rgb(from var(--neon,#7424ef) r g b / 0.188),transparent),var(--alt-night);border-bottom-color:#b781ff30}
-b{font-weight:600}
-a{app-region:no-drag;text-decoration:none;color:#b9bbc4;letter-spacing:3px;padding:6px 9px;border-radius:8px}
-#swap{margin-left:auto;display:flex;padding:7px;box-shadow:none}
-#swap[aria-pressed=true]{color:var(--alt-violet)}
-@media(max-width:430px){header{padding-left:12px;padding-right:146px;gap:8px}b{font-size:0}b::after{content:"Amis";font-size:14px}}
-a{box-shadow:inset 0 0 0 1px var(--alt-rim);transition:box-shadow .18s}
-a:hover,a:focus-visible{background:var(--neon-panel,#212944);color:white;box-shadow:var(--alt-glow)}
-#dock{display:none;margin-left:auto;letter-spacing:normal;font-size:13px}
-header:has(#dock:target) a:not(#dock),header:has(#dock:target) b{display:none}
-#dock:target{display:block}
+header{background:radial-gradient(ellipse 200px 75px at 0 100%,rgb(from var(--neon,#7424ef) r g b / .19),transparent),var(--alt-night)}
+b{font-weight:600;margin-left:7px;white-space:nowrap;letter-spacing:.15px}
+a{app-region:no-drag;text-decoration:none;color:#b6b5cc;display:flex;align-items:center;justify-content:center;flex:none;width:32px;height:30px;border-radius:8px;transition:box-shadow .16s,background .16s,color .16s}
+#swap{margin-left:auto}
+#swap[aria-pressed=true]{color:var(--alt-light)}
+@media(max-width:430px){header{padding-left:12px}b{font-size:0}b::after{content:"Amis";font-size:14px}}
+a:hover,a:focus-visible{background:var(--neon-panel,#28203e);color:var(--neon-text,#f0e5ff);box-shadow:var(--alt-glow);outline:none}
+a:is(:hover,:focus-visible) svg{filter:drop-shadow(0 0 4px var(--alt-light))}
+#dock{display:none;margin-left:auto;width:auto;gap:7px;padding:0 9px;color:var(--alt-light);font-size:13px}
+header:has(#dock:target) a:not(#dock){display:none}
+header:has(#dock:target) b{font-size:0}
+header:has(#dock:target) b::after{content:"Discussion";font-size:14px}
+#dock:target{display:flex}
+@media(max-width:460px){#dock span{display:none}}
 #preview{display:none}
 body:has(#preview:target){box-sizing:border-box;height:100vh;overflow:hidden;border:2px solid var(--alt-violet);background:var(--alt-night);box-shadow:inset 0 0 32px var(--neon,#9740ff)}
 body:has(#preview:target) header{padding-right:16px}
@@ -25,10 +29,12 @@ body:has(#preview:target) header a{display:none}
 #preview:target{display:block;margin:10px;padding:10px 16px;width:42%;border-radius:7px;background:var(--neon-base,#292145);border-bottom:2px solid var(--alt-violet);font-weight:600}
 #preview:after{content:"";position:absolute;inset:auto 16px 16px;height:48px;border-radius:10px;background:#ffffff20}
 </style></head>
-<body><header><img src="neon-32.png" alt="">
+<body class="chat"><header><img src="neon-32.png" alt="">
 <b>Amis et chat</b>
-<a id="dock" href="https://alt.invalid/dock" title="Raccrocher à la liste d’amis">↩ Raccrocher</a>
+<a id="dock" href="https://alt.invalid/dock" title="Raccrocher à la liste d’amis" aria-label="Raccrocher à la liste d’amis">
+<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2.5H4A2 2 0 0 0 2 4.5v11a2 2 0 0 0 2 2h3M18 10H6m4-4-4 4 4 4"/></svg><span>Raccrocher</span></a>
 <a id="swap" href="https://alt.invalid/swap" role="button" aria-label="Amis à droite" title="Intervertir les amis et la conversation">
 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18l-5-5M21 17H3l5 5"/></svg></a>
-<a href="https://alt.invalid/options" aria-label="Options du chat" title="Options du chat">•••</a></header>
+<a href="https://alt.invalid/options" aria-label="Options du chat" title="Options du chat">
+<svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><circle cx="3" cy="10" r="1.55"/><circle cx="10" cy="10" r="1.55"/><circle cx="17" cy="10" r="1.55"/></svg></a></header>
 <div id="preview">Conversation</div></body></html>

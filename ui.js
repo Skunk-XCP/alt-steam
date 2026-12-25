@@ -2,6 +2,66 @@ const $=s=>document.querySelector(s)
 const action=window.alt.action
 let games=[], visible=[], current, page='library', sort='played', timer
 let friendId=null
+const platformNames={steam:'Steam',ubisoft:'Ubisoft Connect',battle:'Battle.net',ea:'EA app'}
+let platform='',source,allGames=[]
+function mark(key){
+  const icon=document.createElement('i')
+  icon.className='platformIcon '+key
+  icon.setAttribute('aria-hidden','true')
+  return icon
+}
+function applyPlatforms(){
+  games=[]
+  for(const game of allGames){
+    const sources=game.sources.filter(s=>s.platform==='steam'||localStorage['hide-'+s.platform]!=='1')
+    if(sources.length)games.push({...game,sources,installed:sources.some(s=>s.installed)})
+  }
+  if(platform&&!games.some(g=>g.sources.some(s=>s.platform===platform)))platform=''
+  const options=[]
+  for(const [key,name] of Object.entries({'':'Toutes',...platformNames})){
+    const count=key?games.filter(g=>g.sources.some(s=>s.platform===key)).length:games.length
+    if(key&&!count)continue
+    const btn=document.createElement('button')
+    btn.dataset.platform=key
+    if(key)btn.append(mark(key))
+    const total=document.createElement('small')
+    total.textContent=count
+    btn.append(name,total)
+    btn.onclick=()=>{
+      platform=key
+      $('#platform').open=false
+      render()
+      $('article').scrollTop=0
+    }
+    options.push(btn)
+  }
+  $('#platformList').replaceChildren(...options)
+  $('#platform').hidden=options.length<=2&&!platform
+  buildProfiles()
+  render()
+}
+function chooseSource(game){
+  const preferred=platform||localStorage['launch-'+game.id]
+  const choices=game.sources.filter(s=>page!=='installed'||s.installed)
+  source=choices.find(s=>s.platform===preferred)||choices.find(s=>s.installed)||choices[0]
+  $('#sources').hidden=choices.length===1&&source.platform==='steam'
+  $('#sources').replaceChildren(...choices.map(s=>{
+    const btn=document.createElement('button')
+    btn.append(mark(s.platform))
+    btn.title=platformNames[s.platform]+(s.steamId?' · lié à Steam':'')+(s.installed?' · installé':' · non installé')
+    btn.setAttribute('aria-label',btn.title)
+    btn.setAttribute('aria-pressed',String(s===source))
+    btn.onclick=()=>{
+      localStorage['launch-'+game.id]=s.platform
+      if(platform&&platform!==s.platform){platform='';render()}
+      else chooseSource(game)
+    }
+    return btn
+  }))
+  $('#details').hidden=source.platform!=='steam'
+  $('#play').replaceChildren(lucide.createElement(source.installed?lucide.Play:lucide.Download),source.installed?'Jouer':'Installer')
+  $('#play').title=(source.installed?'Lancer dans ':'Vérifier l’accès et installer dans ')+platformNames[source.platform]
+}
 const profiles=new Map()
 function filterFriend(id){
   friendId=id
@@ -42,9 +102,11 @@ function toast(message){
   timer=setTimeout(()=>$('output').hidden=true,3500)
 }
 function launch(kind){
-  action(kind,current?.id).then(()=>{
-    if(kind==='play') toast('Demande envoyée à Steam')
-  }).catch(()=>toast('Impossible d’ouvrir Steam'))
+  const play=kind==='play'
+  const name=play?platformNames[source.platform]:'Steam'
+  action(kind,play?{game:current.id,platform:source.platform}:current?.id).then(()=>{
+    if(play)toast('Demande envoyée à '+name)
+  }).catch(()=>toast('Impossible d’ouvrir '+name))
 }
 function artwork(img,url){
   img.hidden=!url
@@ -74,8 +136,7 @@ function select(game,scroll=true){
     chip.onclick=()=>filterFriend(friendId===id?null:id)
     return chip
   }))
-  $('#play').replaceChildren(lucide.createElement(game.installed?lucide.Play:lucide.Download),game.installed?'Jouer':'Installer')
-  $('#play').title=game.installed?'Lancer dans Steam':'Vérifier l’accès et installer dans Steam'
+  chooseSource(game)
   $('#star').classList.toggle('on',stars.has(game.id))
   $('#star').title=stars.has(game.id)?'Retirer des favoris':'Ajouter aux favoris'
   document.querySelectorAll('[data-id]').forEach(el=>el.classList.toggle('selected',el.dataset.id===game.id))
@@ -85,7 +146,8 @@ function tile(g){
   const btn=document.createElement('button')
   btn.dataset.id=g.id
   btn.className='tile'
-  btn.setAttribute('aria-label',[g.name,g.installed?'Installé':'Non installé',duration(g.minutes)].filter(Boolean).join(' · '))
+  const installed=platform?g.sources.find(s=>s.platform===platform).installed:g.installed
+  btn.setAttribute('aria-label',[g.name,...g.sources.map(s=>platformNames[s.platform]),installed?'Installé':'Non installé',duration(g.minutes)].filter(Boolean).join(' · '))
   const img=document.createElement('img')
   img.alt=''
   img.loading='lazy'
@@ -93,7 +155,13 @@ function tile(g){
   const name=document.createElement('span')
   name.textContent=g.name
   btn.append(img,name)
-  btn.dataset.status=g.installed?'Installé':'Non installé'
+  btn.dataset.status=installed?'Installé':'Non installé'
+  if(g.sources.length>1||g.sources[0].platform!=='steam'){
+    const badge=document.createElement('div')
+    badge.className='platformBadge'
+    badge.append(...g.sources.map(s=>mark(s.platform)))
+    btn.append(badge)
+  }
   if(g.minutes>0)btn.dataset.duration=duration(g.minutes)
   if(stars.has(g.id)){
     const star=document.createElement('strong')
@@ -104,10 +172,14 @@ function tile(g){
   return btn
 }
 function render(){
-  const query=$('#search').value.toLowerCase().trim()
+  const normalize=s=>s.toLowerCase().replace(/[®™]/g,'').replace(/[_: -]+/g,' ').trim()
+  const query=normalize($('#search').value)
   const onlyStars=page==='favorites'
-  visible=games.filter(g=>(page!=='installed'||g.installed)&&(!onlyStars||stars.has(g.id))&&
-    (!friendId||g.owners.some(owner=>owner.id===friendId))&&g.name.toLowerCase().includes(query))
+  visible=games.filter(g=>g.sources.some(s=>(!platform||s.platform===platform)&&(page!=='installed'||s.installed))&&(!onlyStars||stars.has(g.id))&&
+    (!friendId||g.owners.some(owner=>owner.id===friendId))&&normalize(g.name).includes(query))
+  $('#platform summary span').textContent=platformNames[platform]||'Plateformes'
+  $('#platform summary').classList.toggle('active',!!platform)
+  for(const option of $('#platformList').children)option.classList.toggle('active',option.dataset.platform===platform)
   $('#friends summary span').textContent=profiles.get(friendId)||'Amis'
   $('#friends summary').classList.toggle('active',!!friendId)
   $('#clearFriend').hidden=!friendId
@@ -119,15 +191,14 @@ function render(){
   $('h2').textContent=query?'Résultats':onlyStars?'Favoris':page==='installed'?'Installés':'Bibliothèque'
   $('b').textContent=visible.length
   $('#grid').replaceChildren(...visible.map(g=>tile(g)))
-  $('#empty').textContent=visible.length?'':friendId?'Aucun jeu en commun dans cette sélection.':query?'Aucun résultat':onlyStars?'Utilise l’étoile d’un jeu pour l’ajouter aux favoris.':'Aucune installation détectée. Vérifie le chemin de Steam.'
+  $('#empty').textContent=visible.length?'':friendId?'Aucun jeu en commun dans cette sélection.':query?'Aucun résultat':onlyStars?'Utilise l’étoile d’un jeu pour l’ajouter aux favoris.':platform?'Aucun jeu installé sur '+platformNames[platform]+'.':'Aucune installation détectée. Vérifie le chemin de Steam.'
   select(visible.find(g=>g.id===current?.id)||visible[0],false)
 }
 async function refresh(){
   const res=await action('scan')
-  games=res.games
-  buildProfiles()
-  render()
-  if(res.skipped)toast('Certaines données Steam sont inaccessibles')
+  allGames=res.games
+  applyPlatforms()
+  if(res.skipped)toast('Certaines données de bibliothèque sont inaccessibles')
 }
 for(const btn of document.querySelectorAll('[data-link]'))btn.onclick=()=>launch(btn.dataset.link)
 for(const name of ['play','details'])$('#'+name).onclick=()=>launch(name)
@@ -173,8 +244,41 @@ for(const btn of menu.querySelectorAll('button'))btn.onclick=()=>{
   render()
 }
 $('#refresh').onclick=()=>refresh().then(()=>toast('Bibliothèque actualisée'))
+const community=$('#community'),brand=$('.brand'),panel=$('#communityPanel')
+let menuTimer,pinned=false
+function communityOpen(open){
+  clearTimeout(menuTimer)
+  panel.hidden=!open
+  brand.setAttribute('aria-expanded',String(open))
+  if(!open)pinned=false
+}
+community.onpointerenter=e=>{
+  clearTimeout(menuTimer)
+  if(e.pointerType==='mouse'&&panel.hidden)menuTimer=setTimeout(()=>communityOpen(true),120)
+}
+community.onpointerleave=()=>{
+  clearTimeout(menuTimer)
+  if(!pinned)menuTimer=setTimeout(()=>communityOpen(false),200)
+}
+brand.onclick=()=>{
+  pinned=!pinned
+  communityOpen(pinned)
+}
+community.onkeydown=e=>{
+  if(!['ArrowDown','ArrowUp'].includes(e.key))return
+  e.preventDefault()
+  pinned=true
+  communityOpen(true)
+  const next=e.key==='ArrowDown'?e.target.nextElementSibling:e.target.previousElementSibling
+  const first=e.key==='ArrowDown'?panel.firstElementChild:panel.lastElementChild
+  ;(e.target===brand?first:next||first).focus()
+}
+community.onfocusout=e=>{if(!community.contains(e.relatedTarget))communityOpen(false)}
+document.addEventListener('pointerdown',e=>{if(!community.contains(e.target))communityOpen(false)})
+window.addEventListener('blur',()=>communityOpen(false))
 document.onkeydown=e=>{
   if($('#appearance').open)return
+  if(e.key==='Escape'&&!panel.hidden){communityOpen(false);brand.focus();return}
   if(e.ctrlKey&&e.key==='k'){e.preventDefault();$('#search').select()}
   const open=$('.line details[open]')
   if(e.key==='Escape'&&open){open.open=false;open.querySelector('summary').focus();return}
@@ -186,11 +290,15 @@ refresh().catch(()=>toast('Lecture de la bibliothèque impossible'))
 
 
 let transferTimer
+const webPages=new Map([['store','open'],['news','news'],['activity','activity'],['profile','profile']])
 function showPage(name){
+  communityOpen(false)
   clearInterval(transferTimer)
-  const web=name==='store'||name==='news'
-  if(!web&&(page==='store'||page==='news'))action('shop','close')
+  const web=webPages.has(name)
+  if(!web&&webPages.has(page))action('shop','close')
   page=name
+  brand.classList.toggle('active',name==='activity'||name==='profile')
+  for(const item of panel.children)item.setAttribute('aria-current',item.id===name?'page':'false')
   $('#webTools').hidden=!web
   $('#refresh').hidden=web
   $('#externalStore').hidden=name!=='store'
@@ -201,16 +309,18 @@ function showPage(name){
   for(const btn of document.querySelectorAll('nav button[id]'))btn.classList.toggle('active',btn.id===page)
 }
 async function shop(command){
-  $('#storeStatus').textContent=page==='news'?'Chargement des nouveautés…':'Chargement du magasin…'
+  const loading={activity:'de l’activité',profile:'du profil',news:'des nouveautés',store:'du magasin'}
+  $('#storeStatus').textContent='Chargement '+loading[page]+'…'
   try{await action('shop',command)}
   catch{$('#storeStatus').textContent='Page indisponible. Réessaie dans un instant.'}
 }
-$('#store').onclick=()=>{showPage('store');shop('open')}
-$('#news').onclick=()=>{showPage('news');shop('news')}
+for(const [name,command] of webPages){
+  $('#'+name).onclick=()=>{showPage(name);shop(command)}
+}
 $('#homeStore').onclick=()=>shop('home')
 $('#backStore').onclick=()=>shop('back')
 $('#reloadStore').onclick=()=>shop('reload').then(()=>{
-  if(page==='store'||page==='news')shop(page==='news'?'news':'open')
+  if(webPages.has(page))shop(webPages.get(page))
 })
 
 function bytes(n){

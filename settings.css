@@ -38,3 +38,8 @@ body:has(#appearance[open]) :is(button,summary,label){transition:none}
 #appearance #checkUpdate{padding:7px;color:var(--accent)}
 #updateStatus{font-size:13px;color:#deddea}
 #updateStatus:not(:empty){margin-top:6px}
+#integrations{border:0;border-top:1px solid #ffffff15;margin:15px 0 0;padding:6px 0 0}
+#integrations legend{padding-right:10px;color:var(--muted);font-size:12px}
+#integrations label{background:none;border:0;padding:5px 2px;color:#e3e7ff;cursor:pointer;font-size:13px}
+#integrations label:hover{color:var(--accent)}
+#integrations input{margin-left:auto;flex:none;accent-color:var(--accent);cursor:pointer}

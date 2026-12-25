@@ -1,13 +1,22 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' art:; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' art: https://ubistatic3-a.akamaihd.net https://shared.fastly.steamstatic.com; object-src 'none'; base-uri 'none'">
 <title>Alt Steam</title><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="settings.css">
+<link rel="stylesheet" href="window-controls.css">
 <script defer src="node_modules/lucide/dist/umd/lucide.min.js"></script><script defer src="palette.js"></script><script defer src="ui.js"></script><script defer src="settings.js"></script></head>
 <body>
 <main>
 <header>
-<div class="brand"><img src="neon-32.png" alt="Alt Steam"><div>ALT<span>STEAM</span></div></div>
+<div id="community">
+  <button class="brand" aria-label="Menu Alt Steam" aria-expanded="false" aria-controls="communityPanel">
+    <img src="neon-32.png" alt=""><div>ALT<span>STEAM</span></div>
+  </button>
+  <div id="communityPanel" hidden>
+    <button id="activity">Activité</button>
+    <button id="profile">Profil</button>
+  </div>
+</div>
 <label><i data-lucide="search"></i><input id="search" type="search" placeholder="Rechercher un jeu" aria-label="Rechercher un jeu"><kbd>Ctrl K</kbd></label>
 <nav aria-label="Navigation">
 <button id="library" class="active" aria-label="Bibliothèque" title="Bibliothèque"><i data-lucide="library"></i></button>
@@ -19,7 +28,7 @@
 <button id="chat" data-link="chat" aria-label="Amis et chat" title="Amis et chat"><i data-lucide="messages-square"></i></button>
 <button id="clientUpdate" hidden aria-label="Mettre à jour Alt Steam"><i data-lucide="circle-arrow-up"></i></button>
 </nav>
-<button id="settings" title="Paramètres d’apparence" aria-label="Paramètres d’apparence" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
+<button id="settings" title="Paramètres" aria-label="Paramètres" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
 <button id="refresh" title="Actualiser la bibliothèque" aria-label="Actualiser la bibliothèque"><i data-lucide="refresh-cw"></i></button>
 <div id="webTools" hidden>
 <button id="backStore" title="Retour" aria-label="Retour"><i data-lucide="arrow-left"></i></button>
@@ -33,9 +42,11 @@
 <img id="back" alt=""><div class="shade"></div>
 <div class="info"><img id="logo" alt=""><h1></h1>
 <div id="meta"></div><div id="owners" hidden></div>
-<div class="actions"><button id="play"><i data-lucide="play"></i><span>Jouer</span></button><button id="star" title="Favori"><i data-lucide="star"></i></button><button id="details" title="Voir dans Steam"><i data-lucide="external-link"></i></button></div></div>
+<div class="actions"><button id="play"><i data-lucide="play"></i><span>Jouer</span></button><button id="star" title="Favori"><i data-lucide="star"></i></button><button id="details" title="Voir dans Steam"><i data-lucide="external-link"></i></button>
+<div id="sources" role="group" aria-label="Plateforme de lancement"></div></div></div>
 </section>
 <div class="line"><h2>Bibliothèque</h2><b></b>
+<details id="platform"><summary><i data-lucide="layers"></i><span>Plateformes</span><i data-lucide="chevron-down"></i></summary><div id="platformList"></div></details>
 <details id="friends"><summary><i data-lucide="users"></i><span>Amis</span><i data-lucide="chevron-down"></i></summary>
 <div id="profiles"></div></details>
 <button id="clearFriend" aria-label="Retirer le filtre ami" title="Retirer le filtre ami" hidden><i data-lucide="x"></i></button>
@@ -58,10 +69,11 @@
 </div>
 </main><output hidden></output>
 <dialog id="appearance" aria-labelledby="appearanceTitle">
-  <div class="settingHead"><h2 id="appearanceTitle">Couleur néon</h2><button id="cancelColor" aria-label="Annuler"><i data-lucide="x"></i></button></div>
+  <div class="settingHead"><h2 id="appearanceTitle">Paramètres</h2><button id="cancelColor" aria-label="Annuler"><i data-lucide="x"></i></button></div>
   <div id="spectrum" tabindex="0" role="group" aria-label="Saturation et luminosité, réglables avec les flèches"><i></i></div>
   <input id="hue" type="range" min="0" max="359" aria-label="Teinte">
   <div class="colorRow"><div id="sample"></div><input id="hex" aria-label="Code couleur hexadécimal" maxlength="7" spellcheck="false"><button id="resetColor"><i data-lucide="rotate-ccw"></i>Violet d’origine</button></div>
+  <fieldset id="integrations"><legend>Bibliothèques supplémentaires</legend></fieldset>
   <div class="settingFoot"><button id="discard">Annuler</button><button id="saveColor">Appliquer</button></div>
   <div id="updates"><span id="version"></span><button id="checkUpdate">Vérifier les mises à jour</button></div>
   <div id="updateStatus" role="status"></div>

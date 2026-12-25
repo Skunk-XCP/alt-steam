@@ -8,6 +8,31 @@ const storeTheme=glow+`
   }`
 const shop='https://store.steampowered.com/?l=french'
 const news='https://store.steampowered.com/news/?l=french'
+const activity='https://steamcommunity.com/my/home/?l=french'
+const profile='https://steamcommunity.com/my/?l=french'
+// Le cadre Steam ajoute 18 px de bordures et de marges internes aux 28 px du texte.
+const statusStyle=`
+  .blotter_status_entry .commentthread_entry_quotebox {
+    box-sizing:border-box!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:130px!important;
+  }
+  .blotter_status_entry .commentthread_entry_quotebox textarea.commentthread_textarea {
+    display:block!important;
+    box-sizing:border-box!important;
+    field-sizing:content!important;
+    height:auto!important;
+    min-height:28px!important;
+    max-height:112px!important;
+    overflow-y:auto!important;
+    resize:none!important;
+  }`
+function styleActivity(wc,url){
+  if(url.origin==='https://steamcommunity.com'&&/^\/(?:my|(?:id|profiles)\/[^/]+)\/home\/?$/i.test(url.pathname))
+    return wc.insertCSS(statusStyle,{cssOrigin:'user'})
+}
+const pages=new Map([['open',shop],['news',news],['activity',activity],['profile',profile]])
 const allowed=new Set(['https://store.steampowered.com','https://login.steampowered.com','https://checkout.steampowered.com','https://steamcommunity.com','https://help.steampowered.com'])
 
 module.exports=function attachStore(win){
@@ -34,14 +59,16 @@ module.exports=function attachStore(win){
       return
     }
     if(command==='close')return close()
-    if(command==='news'||command==='open'){
-      const target=command==='news'?news:shop
+    if(pages.has(command)){
+      const target=pages.get(command)
       if(home!==target)close()
       home=target
     }
     if(!view){
-      if(command!=='open'&&command!=='news')return
-      view=new WebContentsView({webPreferences:{partition:'alt-store',sandbox:true,contextIsolation:true,nodeIntegration:false}})
+      if(!pages.has(command))return
+      const community=home===activity||home===profile
+      const partition=community?'persist:steamchat':'alt-store'
+      view=new WebContentsView({webPreferences:{partition,sandbox:true,contextIsolation:true,nodeIntegration:false}})
       view.setBackgroundColor('#0c1020')
       ready=false
       view.setVisible(false)
@@ -53,6 +80,7 @@ module.exports=function attachStore(win){
       require('./theme-views').attach(wc,isStore)
       wc.on('dom-ready',()=>{
         const url=new URL(wc.getURL())
+        if(community)styleActivity(wc,url)?.catch(console.error)
         if(isStore(url)){
           wc.insertCSS(storeTheme,{cssOrigin:'user'}).catch(console.error)
         }
@@ -76,3 +104,4 @@ module.exports=function attachStore(win){
     if(command==='reload')wc.reload()
   }
 }
+module.exports.styleActivity=styleActivity

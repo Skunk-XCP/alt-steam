@@ -36,7 +36,17 @@ Le tag créé par npm déclenche la compilation et la publication du ZIP sur Git
 
 Le dossier Steam par défaut est celui de Program Files (x86). Pour un autre emplacement, définir la variable STEAM_PATH avant de lancer Alt Steam. La lecture des manifestes locaux inclut les applications et les jeux installés, tous comptes confondus. Les favoris sont propres à Alt Steam. Les jaquettes absentes du cache sont remplacées par le titre.
 
-Sélectionner un jeu puis Jouer. Le client Steam reste nécessaire pour le lancement, les mises à jour, les licences et les téléchargements. Actualiser après une installation.
+Sélectionner un jeu puis Jouer. Chaque client officiel gère ses licences, ses téléchargements et ses mises à jour. Actualiser après une installation.
+
+### Autres plateformes Windows
+
+Le menu **Plateformes** filtre la bibliothèque. Les logos sur les fiches communes permettent de choisir le client de lancement. Ce choix est mémorisé par jeu. Un filtre de plateforme actif est prioritaire. Les paramètres permettent de masquer chaque bibliothèque supplémentaire. Le temps de jeu, les amis et le panneau de téléchargements concernent Steam.
+
+- **Ubisoft Connect** utilise le cache local de configurations et les installations du registre. Les fiches peuvent inclure des jeux liés à Steam, des offres expirées et des titres retirés. Seul Ubisoft confirme l’accès au lancement. Si le cache est vide, ouvrir Ubisoft Connect puis actualiser Alt Steam.
+- **Battle.net** recherche les installations Windows reconnues avec un fichier `.build.info`. Le lancement utilise Battle.net Launcher dans son dossier standard. Selon l’état du client, il peut être nécessaire de confirmer le lancement.
+- **EA app** recherche les installations locales avec un fichier `__Installer/installerdata.xml` et un identifiant de contenu. Les bibliothèques en ligne EA et Battle.net ne sont pas synchronisées.
+
+Les visuels complémentaires sont chargés depuis les serveurs d’images Ubisoft et Steam. La détection utilise les fichiers locaux et le registre Windows sans demander d’identifiants. Tester le filtre et le choix de lancement avec `npm start -- --smoke --check-platforms` sur un PC disposant d’un jeu commun à Steam et Ubisoft.
 
 La croix de la fenêtre principale masque Alt Steam et laisse les amis et les conversations ouverts. Clique sur l’icône dans la zone de notification Windows ou relance le raccourci pour retrouver le client. Le clic droit sur l’icône permet d’ouvrir **Amis et chat** ou de **Quitter Alt Steam** complètement. Même après un arrêt complet, le client retrouve sa taille et sa position sur le dernier écran utilisé. Si cet écran est débranché, le client revient sur l’écran principal. Les conversations détachées mémorisent leurs dimensions séparément.
 
@@ -51,6 +61,8 @@ Tests locaux avec `npm test`. Vérification de l’interface dans un profil temp
 **Bibliothèque** combine les installations et les jeux, applications et démos des paquets locaux Steam (appinfo v42). Ce catalogue peut inclure des licences expirées ou d’autres comptes, ou omettre des titres absents du cache. Steam vérifie les droits à la demande d’installation. **Installés** limite la vue aux manifestes locaux. Le bouton à droite du tri alterne entre vignettes moyennes et grandes. Le choix est mémorisé sur ce PC.
 
 Le filtre Amis et les bulles de la bannière utilisent les mêmes bibliothèques déjà synchronisées dans le cache du profil Steam local. Cliquer sur un pseudo active ou retire le filtre correspondant.
+
+Survole ou clique sur le logo Alt Steam à gauche de la recherche pour ouvrir **Activité** ou **Profil**. Au clavier, utilise Tab pour atteindre le logo, les flèches haut et bas pour choisir, puis Entrée. Échap referme le menu. Le fil et le profil Steam Community utilisent la session web d’**Amis et chat**. Steam peut demander une connexion et détermine quelles activités sont visibles. Sur un PC partagé, déconnecte la session depuis le menu ••• du chat.
 
 **Magasin** affiche le site officiel dans une vue isolée. Sa session est conservée en mémoire jusqu’à la fermeture d’Alt Steam. Les nouvelles fenêtres et les redirections hors des domaines Steam autorisés sont bloquées. Pour un parcours externe, utiliser Ouvrir dans Steam.
 

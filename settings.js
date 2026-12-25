@@ -128,7 +128,18 @@
     }
   }
   hex.onkeydown=e=>{if(e.key==='Enter')$('#saveColor').click()}
+  const toggles=[]
+  for(const key of ['ubisoft','battle','ea']){
+    const row=document.createElement('label')
+    const input=document.createElement('input')
+    input.type='checkbox'
+    input.value=key
+    row.append(mark(key),platformNames[key],input)
+    toggles.push(input)
+    $('#integrations').append(row)
+  }
   $('#settings').onclick=()=>{
+    for(const input of toggles)input.checked=localStorage['hide-'+input.value]!=='1'
     action('shop','pause')
     load(saved)
     dialog.showModal()
@@ -142,6 +153,8 @@
   $('#cancelColor').onclick=$('#discard').onclick=closePicker
   dialog.oncancel=e=>{e.preventDefault();closePicker()}
   $('#saveColor').onclick=()=>{
+    for(const input of toggles)localStorage['hide-'+input.value]=input.checked?'0':'1'
+    applyPlatforms()
     localStorage.neon=saved=color
     action('theme',saved)
     closePicker()

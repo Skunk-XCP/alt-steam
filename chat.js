@@ -36,9 +36,9 @@ function createChat(test) {
     icon:path.join(__dirname,'alt-steam-neon.ico'),
     show:false,...initialPosition,width,height,minWidth:compact?320:730, minHeight:520,
     backgroundColor:'#0b0a19', titleBarStyle:'hidden',
-    titleBarOverlay:{color:'#0b0a19',symbolColor:'#c9cbd1',height:48},
-    webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}
+    webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false}
   })
+  require('./window-controls')(win)
   win.setMenu(null)
   const panels=new Set()
   let primary
@@ -204,9 +204,9 @@ function createChat(test) {
       ...dragBounds(panel,point),
       minWidth:400,minHeight:420,show:false,icon:path.join(__dirname,'alt-steam-neon.ico'),
       titleBarStyle:'hidden',backgroundColor:'#0b0a19',
-      titleBarOverlay:{color:'#0b0a19',symbolColor:'#c9cbd1',height:48},
-      webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}
+      webPreferences:{preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true,nodeIntegration:false}
     })
+    require('./window-controls')(floating)
     floating.setMenu(null)
     floating.saveSize=floatingSize.track(floating)
     require('./theme-views').attach(floating.webContents)
