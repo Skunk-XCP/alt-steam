@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-module.exports = async function checkChat(win){
+module.exports = async function checkChat(win,main){
   const wc = win.remote
   const run=code=>wc.executeJavaScript(code)
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
@@ -91,11 +91,13 @@ module.exports = async function checkChat(win){
   await until(()=>win.remote.executeJavaScript("!!document.querySelector('.emptyChatDialogs')"))
   assert.equal(win.getBounds().width,380)
   console.log('Onglet restauré exclu de la nouvelle liste')
+  detached().setSize(510,550)
   const list=win.getBounds()
   await drag(list.x+50,list.y+35)
   await until(()=>!detached()&&win.getBounds().width===840&&reversed())
   assert.equal(await run("document.querySelector('textarea').value"),'brouillon')
   await dropOutside()
+  assert.deepEqual(detached().getSize(),[510,550])
   await detached().webContents.executeJavaScript("document.querySelector('#dock').click()")
   await until(()=>!detached()&&win.getBounds().width===840)
   assert.equal(await run("document.querySelector('textarea').value"),'brouillon')
@@ -119,12 +121,43 @@ module.exports = async function checkChat(win){
   assert.equal(win.remote,finalList)
   console.log('Croix de la fenêtre détachée sans raccrochage')
   await until(()=>win.getBounds().width===380)
+  const {screen}=require('electron')
+  const display=screen.getAllDisplays().find(d=>d.id!==screen.getPrimaryDisplay().id)||screen.getPrimaryDisplay()
+  const {x,y}=display.workArea
+  main.showInactive()
+  win.showInactive()
+  win.setBounds({x:x+40,y:y+45,width:324,height:520})
+  await wait(300)
+  const expected=win.getBounds()
+  assert.equal(screen.getDisplayMatching(expected).id,display.id)
   const closed=new Promise(resolve=>win.once('closed',resolve))
   win.close()
   await closed
   const {app}=require('electron')
   const file=require('node:path').join(app.getPath('userData'),'chat-layout.json')
   assert.deepEqual(JSON.parse(require('node:fs').readFileSync(file,'utf8')),
-    {right:true,fullWidth:840,listWidth:380,compact:true})
-  console.log('Disposition et largeurs personnalisées enregistrées')
+    {right:true,fullWidth:840,listWidth:324,compact:true,height:520,
+     displayId:display.id,left:expected.x-x,top:expected.y-y})
+  assert.ok(main.isVisible())
+  for(const both of [false,true]){
+    if(both){
+      main.close()
+      await until(()=>!main.isVisible())
+      main.showInactive()
+    }
+    const reopened=require('./chat').createChat(true)
+    reopened.showInactive()
+    await reopened.ready
+    await reopened.remote.loadURL('data:text/html;charset=utf-8,'+encodeURIComponent(fixture))
+    await until(()=>reopened.getBounds().width===324)
+    await wait(400)
+    assert.ok(reopened.isVisible()&&main.isVisible())
+    assert.deepEqual(reopened.getBounds(),expected)
+    console.log(both?'Deux fenêtres rouvertes':'Chat seul rouvert',expected,'écrans',screen.getAllDisplays().length)
+    const done=new Promise(resolve=>reopened.once('closed',resolve))
+    reopened.close()
+    await done
+  }
+  main.hide()
+  console.log('Liste restaurée à 324 × 520 et conversation à 510 × 550')
 }

@@ -1,4 +1,4 @@
-const {app, BrowserWindow, ipcMain, protocol, shell, net, dialog} = require('electron')
+const {app, BrowserWindow, ipcMain, protocol, shell, net, dialog, Tray, Menu} = require('electron')
 const path = require('node:path')
 const {pathToFileURL} = require('node:url')
 const fs = require('node:fs')
@@ -10,7 +10,19 @@ const icon=path.join(__dirname,'alt-steam-neon.ico')
 if(process.platform==='win32')app.setAppUserModelId(appId)
 if (smoke) app.setPath('userData',fs.mkdtempSync(path.join(app.getPath('temp'),'alt-test-')))
 protocol.registerSchemesAsPrivileged([{scheme:'art',privileges:{standard:true,secure:true}}])
-let main, chat, data
+let main, chat, data, tray, quitting=false
+function showWindow(win){
+  if(!win||win.isDestroyed())return
+  if(win.isMinimized())win.restore()
+  win.show()
+  win.focus()
+}
+if(!smoke&&!process.argv.includes('--shortcut')){
+  if(!app.requestSingleInstanceLock())app.exit(0)
+  app.on('second-instance',()=>showWindow(main))
+}
+app.on('before-quit',()=>{quitting=true})
+app.on('will-quit',()=>tray?.destroy())
 function findSteam(){
   const paths=[process.env.STEAM_PATH]
   if(process.platform==='win32'){
@@ -28,7 +40,7 @@ function findSteam(){
   return paths.find(folder=>folder&&path.isAbsolute(folder)&&fs.existsSync(path.join(folder,'steamapps')))
 }
 function openChat(){
-  if (chat && !chat.isDestroyed()) {chat.show();chat.focus();return}
+  if (chat && !chat.isDestroyed())return showWindow(chat)
   chat = createChat(smoke)
   return chat.ready
 }
@@ -57,7 +69,8 @@ app.whenReady().then(async()=>{
     const file = data?.images.get(new URL(req.url).pathname.slice(1))
     return file ? net.fetch(pathToFileURL(file).href) : new Response('',{status:404})
   })
-  main = new BrowserWindow({icon,width:1360,height:890,minWidth:940,minHeight:660,show:!smoke,
+  const mainSize=require('./window-size')('launcher-size',{position:true})
+  main = new BrowserWindow({icon,...mainSize.read(1360,890,940,660),minWidth:940,minHeight:660,show:!smoke,
     titleBarStyle:'hidden',titleBarOverlay:{color:'#0b0a19',symbolColor:'#c9cbd1',height:54},
     backgroundColor:'#0b0a19',webPreferences:{backgroundThrottling:!smoke,preload:path.join(__dirname,'preload.js'),sandbox:true,contextIsolation:true}})
   main.webContents.setWindowOpenHandler(()=>({action:'deny'}))
@@ -112,7 +125,23 @@ app.whenReady().then(async()=>{
     if(action==='play') return shell.openExternal((game.installed?'steam://rungameid/':'steam://install/')+id)
     if(action==='details') return shell.openExternal('steam://nav/games/details/'+id)
   })
-  main.on('closed',()=>app.quit())
+  mainSize.track(main)
+  if(!smoke||process.argv.includes('--check-tray')){
+    tray=new Tray(icon)
+    tray.setToolTip('Alt Steam')
+    tray.on('click',()=>showWindow(main))
+    tray.setContextMenu(Menu.buildFromTemplate([
+      {label:'Ouvrir Alt Steam',click:()=>showWindow(main)},
+      {label:'Amis et chat',click:openChat},
+      {type:'separator'},
+      {label:'Quitter Alt Steam',click:()=>app.quit()}
+    ]))
+  }
+  main.on('close',event=>{
+    if(quitting)return
+    event.preventDefault()
+    main.hide()
+  })
   await main.loadFile('index.html')
   if(smoke){
     await new Promise(resolve=>setTimeout(resolve,1300))
@@ -253,10 +282,22 @@ app.whenReady().then(async()=>{
         const url=new URL(chat.remote.getURL())
         console.log(url.origin,url.pathname)
         if(!url.pathname.startsWith('/login')) return app.exit(1)
-        await require('./check-chat')(chat)
+        const assert=require('node:assert/strict')
+        main.setSize(1000,680)
+        main.close()
+        await new Promise(resolve=>setTimeout(resolve,150))
+        assert.ok(!main.isDestroyed()&&!main.isVisible()&&!chat.isDestroyed())
+        const restored=require('./window-size')('launcher-size',{position:true}).read(1360,890,940,660)
+        assert.deepEqual(restored,main.getNormalBounds())
+        console.log('Client masqué, chat indépendant et dimensions du client restaurées')
+        await require('./check-chat')(chat,main)
       } catch(error){console.error(error);return app.exit(1)}
     }
     console.log(JSON.stringify(result))
+    if(smoke&&tray&&result.count&&result.covers&&result.sorted&&result.install&&result.favorites===1&&!result.filtered){
+      console.log('Icône Windows créée, arrêt complet')
+      return app.quit()
+    }
     app.exit(result.count && result.covers && result.sorted && result.install && result.favorites===1 && !result.filtered ? 0 : 1)
   }
 })

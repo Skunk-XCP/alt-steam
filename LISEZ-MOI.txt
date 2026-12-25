@@ -17,6 +17,8 @@ peut être demandée séparément. La session du chat reste sur ce PC. Sur un PC
 partagé, utilise le menu ••• du chat pour la déconnecter après utilisation.
 
 Pour créer un raccourci, fais un clic droit sur Alt Steam.exe.
+La croix masque le client et laisse le chat ouvert. Clique sur l’icône près de
+l’horloge pour le retrouver. Clic droit puis Quitter Alt Steam pour tout fermer.
 Alt Steam vérifie GitHub au démarrage puis toutes les quatre heures.
 Pour installer une mise à jour, clique sur la flèche cerclée après Amis et chat.
 Alt Steam redémarre automatiquement. Enregistre tes brouillons avant de cliquer.

@@ -6,19 +6,35 @@ const home = 'https://steamcommunity.com/chat/'
 const allowed = new Set(['https://steamcommunity.com','https://login.steampowered.com','https://store.steampowered.com'])
 
 function createChat(test) {
+  const floatingSize=require('./window-size')('conversation-size')
   const preferences=path.join(app.getPath('userData'),'chat-layout.json')
   let saved={}
   try{saved=JSON.parse(fs.readFileSync(preferences,'utf8'))||{}}catch{}
   let right=saved.right===true, compact=saved.compact===true, pending=compact
   const valid=(n,min,fallback)=>Number.isInteger(n)&&n>=min&&n<=10000?n:fallback
   let fullWidth=valid(saved.fullWidth,730,960),listWidth=valid(saved.listWidth,320,360)
+  const display=screen.getAllDisplays().find(d=>d.id===saved.displayId)||screen.getPrimaryDisplay()
+  const area=display.workArea
+  const width=Math.min(area.width,compact?listWidth:fullWidth)
+  const height=Math.min(area.height,valid(saved.height,520,730))
+  const clamp=(n,max)=>Math.max(0,Math.min(n,max))
+  const initialPosition=Number.isSafeInteger(saved.left)&&Number.isSafeInteger(saved.top)?{
+    x:area.x+clamp(saved.left,area.width-width),
+    y:area.y+clamp(saved.top,area.height-height)
+  }:{}
   function remember(){
-    try{fs.writeFileSync(preferences,JSON.stringify({right,fullWidth,listWidth,compact}))}
+    const bounds=win.getNormalBounds()
+    const {width,height,x,y}=bounds
+    const {id:displayId,workArea}=screen.getDisplayMatching(bounds)
+    const left=x-workArea.x,top=y-workArea.y
+    if(compact)listWidth=width
+    else fullWidth=width
+    try{fs.writeFileSync(preferences,JSON.stringify({right,fullWidth,listWidth,compact,height,displayId,left,top}))}
     catch(error){console.warn('Disposition du chat non enregistrée',error.message)}
   }
   const win = new BrowserWindow({
     icon:path.join(__dirname,'alt-steam-neon.ico'),
-    show:false, width:compact?listWidth:fullWidth, height:730, minWidth:compact?320:730, minHeight:520,
+    show:false,...initialPosition,width,height,minWidth:compact?320:730, minHeight:520,
     backgroundColor:'#0b0a19', titleBarStyle:'hidden',
     titleBarOverlay:{color:'#0b0a19',symbolColor:'#c9cbd1',height:48},
     webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}
@@ -35,6 +51,7 @@ function createChat(test) {
   }
   function resize(){if(primary?.host===win)size(primary)}
   win.on('resize',resize)
+  let expansion
   function setCompact(value){
     pending=value
     if(win.isDestroyed()||win.isMinimized()||win.isFullScreen())return
@@ -50,21 +67,23 @@ function createChat(test) {
     compact=value
     const min=compact?320:730
     const width=Math.max(min,Math.min(area.width,compact?listWidth:fullWidth))
-    const anchor=right?bounds.x+bounds.width-width:bounds.x
+    // Une ouverture près du bord peut décaler la fenêtre pour faire tenir le chat.
+    // Annuler ce décalage si l’utilisateur n’a pas déplacé la fenêtre entre-temps.
+    const restore=compact&&expansion&&expansion.right===right&&
+      expansion.x===bounds.x&&expansion.y===bounds.y&&expansion.width===bounds.width
+    const anchor=restore?expansion.listX:right?bounds.x+bounds.width-width:bounds.x
     const x=Math.max(area.x,Math.min(anchor,area.x+area.width-width))
     win.setMinimumSize(min,520)
     win.setBounds({...bounds,x,width})
+    expansion=compact?null:{...win.getBounds(),listX:bounds.x,right}
     resize()
   }
   for(const event of ['unmaximize','restore','leave-full-screen']){
     win.on(event,()=>setImmediate(()=>setCompact(pending)))
   }
-  win.on('close',()=>{
-    const width=win.getNormalBounds().width
-    if(compact)listWidth=width
-    else fullWidth=width
-    remember()
-  })
+  win.on('resized',remember)
+  win.on('moved',remember)
+  win.on('close',remember)
   const layoutPage=url=>isChat(url)||(test&&url.protocol==='data:')
   function sendSide(){
     win.webContents.executeJavaScript("document.querySelector('#swap').setAttribute('aria-pressed',"+right+")")
@@ -87,6 +106,7 @@ function createChat(test) {
   }
   function dock(host){
     if(win.isDestroyed()||host.isDestroyed())return
+    host.saveSize()
     const panel=[...panels].find(p=>p.host===host)
     if(!panel)return
     if(panel.empty){
@@ -122,7 +142,9 @@ function createChat(test) {
   }
   function dragBounds(panel,point){
     const {width,height}=panel.host.getBounds()
-    return position(point,panel===primary?Math.max(440,width-listWidth):width,height)
+    if(panel!==primary)return position(point,width,height)
+    const size=floatingSize.read(Math.max(440,width-listWidth),height,400,420,screen.getDisplayNearestPoint(point))
+    return position(point,size.width,size.height)
   }
   function startPreview(panel){
     if(preview||replacement||panel.empty||!panel.host)return
@@ -186,6 +208,7 @@ function createChat(test) {
       webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}
     })
     floating.setMenu(null)
+    floating.saveSize=floatingSize.track(floating)
     require('./theme-views').attach(floating.webContents)
     floating.webContents.setWindowOpenHandler(()=>({action:'deny'}))
     floating.webContents.on('will-navigate',(e,url)=>{
@@ -273,6 +296,7 @@ function createChat(test) {
     cancelReplacement()
     stopPreview()
     for(const panel of panels)if(panel!==primary){
+      panel.host.saveSize()
       discard(panel)
       panel.host.destroy()
     }
