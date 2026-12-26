@@ -2,7 +2,7 @@ const $=s=>document.querySelector(s)
 const action=window.alt.action
 let games=[], visible=[], current, page='library', sort='played', timer
 let friendId=null,hasSteam=false,syncState='off'
-const platformNames={steam:'Steam',ubisoft:'Ubisoft Connect',battle:'Battle.net',ea:'EA app'}
+const platformNames={steam:'Steam',ubisoft:'Ubisoft Connect',battle:'Battle.net',ea:'EA app',gog:'GOG GALAXY',epic:'Epic Games'}
 let platform='',source,allGames=[]
 function mark(key){
   const icon=document.createElement('i')
@@ -60,8 +60,8 @@ function chooseSource(game){
   }))
   const needsSteam=source.platform==='steam'&&!hasSteam
   $('#details').hidden=source.platform!=='steam'||needsSteam
-  if(source.libraryOnly){
-    $('#play').title='Ouvrir la bibliothèque dans '+platformNames[source.platform]
+  if(source.libraryOnly||(!source.installed&&['gog','epic'].includes(source.platform))){
+    $('#play').title='Ouvrir dans '+platformNames[source.platform]
     $('#play').replaceChildren(lucide.createElement(lucide.ExternalLink),'Ouvrir '+platformNames[source.platform])
     return
   }
@@ -92,7 +92,6 @@ function buildProfiles(){
     }
     return option
   }))
-  if(!profiles.size)$('#profiles').textContent='Aucun jeu partagé connu dans le cache Steam.'
 }
 $('#clearFriend').onclick=()=>filterFriend(null)
 function duration(minutes){
@@ -187,9 +186,14 @@ function render(){
   $('#platform summary span').textContent=platformNames[platform]||'Plateformes'
   $('#platform summary').classList.toggle('active',!!platform)
   for(const option of $('#platformList').children)option.classList.toggle('active',option.dataset.platform===platform)
+  $('#friends').hidden=!profiles.size||localStorage.hideFriendFilter==='1'
+  if($('#friends').hidden)$('#friends').open=false
   $('#friends summary span').textContent=profiles.get(friendId)||'Amis'
   $('#friends summary').classList.toggle('active',!!friendId)
   $('#clearFriend').hidden=!friendId
+  // Les bulles de la bannière restent utilisables même sans le menu Amis.
+  $('#clearFriend span').hidden=!$('#friends').hidden
+  $('#clearFriend span').textContent=profiles.get(friendId)||''
   for(const option of $('#profiles').children){
     option.classList.toggle('active',option.dataset.friend===friendId)
   }

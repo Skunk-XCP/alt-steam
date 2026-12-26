@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' art: https://ubistatic3-a.akamaihd.net https://shared.fastly.steamstatic.com; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' art: https://ubistatic3-a.akamaihd.net https://shared.fastly.steamstatic.com https://images.gog.com https://images.gog-statics.com https://cdn1.epicgames.com https://cdn2.epicgames.com; object-src 'none'; base-uri 'none'">
 <title>Alt Steam</title><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="window-controls.css">
@@ -56,9 +56,9 @@
 </section>
 <div class="line"><h2>Bibliothèque</h2><b></b>
 <details id="platform"><summary><i data-lucide="layers"></i><span>Plateformes</span><i data-lucide="chevron-down"></i></summary><div id="platformList"></div></details>
-<details id="friends"><summary><i data-lucide="users"></i><span>Amis</span><i data-lucide="chevron-down"></i></summary>
+<details id="friends" hidden><summary><i data-lucide="users"></i><span>Amis</span><i data-lucide="chevron-down"></i></summary>
 <div id="profiles"></div></details>
-<button id="clearFriend" aria-label="Retirer le filtre ami" title="Retirer le filtre ami" hidden><i data-lucide="x"></i></button>
+<button id="clearFriend" aria-label="Retirer le filtre ami" title="Retirer le filtre ami" hidden><span hidden></span><i data-lucide="x"></i></button>
 <details id="order"><summary><i data-lucide="arrow-down-wide-narrow"></i><span>Activité récente</span><i data-lucide="chevron-down"></i></summary>
 <div>
 <button data-sort="played" class="active">Activité récente</button>
@@ -81,8 +81,10 @@
   <div class="settingHead"><button id="settingsBack" hidden aria-label="Retour"><i data-lucide="arrow-left"></i></button><h2 id="appearanceTitle">Paramètres</h2><button id="closeSettings" aria-label="Fermer les paramètres"><i data-lucide="x"></i></button></div>
   <div id="generalSettings">
     <button id="openThemes"><i data-lucide="palette"></i>Thème<span id="themeName"></span><i data-lucide="chevron-right"></i></button>
-    <label id="compactRow"><i data-lucide="panel-top"></i>Menu compact<input type="checkbox" role="switch" id="compactNav" aria-describedby="compactHelp"></label>
-    <div id="compactHelp" role="status"></div>
+    <label class="settingSwitch" id="compactRow"><i data-lucide="panel-top"></i>Menu compact<input type="checkbox" role="switch" id="compactNav" aria-describedby="compactHelp"></label>
+    <div class="settingHint" id="compactHelp" role="status"></div>
+    <label class="settingSwitch"><i data-lucide="users"></i>Afficher le filtre Amis<input type="checkbox" role="switch" id="friendFilter" aria-describedby="friendFilterHelp"></label>
+    <div class="settingHint" id="friendFilterHelp">Masqué automatiquement si aucun profil n’est disponible.</div>
   </div>
   <div id="themes" hidden>
     <div id="presets"></div>
@@ -106,6 +108,7 @@
     <button id="syncLibrary">Actualiser la bibliothèque</button>
     <button id="forgetBattle" hidden>Déconnecter et effacer les titres importés</button>
     <div id="eaImport" hidden>
+      <button id="eaScroll">Lire pendant le défilement · 1 min</button>
       <div id="eaChoices"></div>
       <div id="eaManual"><input type="text" maxlength="160" placeholder="Titre manquant" aria-label="Titre manquant"><button>Ajouter</button></div>
       <button id="saveEA">Enregistrer la sélection</button>

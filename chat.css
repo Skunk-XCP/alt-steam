@@ -20,7 +20,8 @@ html,body{background:var(--alt-night)!important;margin:0!important;padding:0!imp
 }
 .statusHeaderGlow{display:none!important}
 .currentUserContainer{
-  padding:14px 16px!important;
+  padding:5px 16px!important;
+  margin-bottom:var(--alt-social-space,0px)!important;
   background:linear-gradient(112deg,color-mix(in srgb,var(--alt-violet) 12%,transparent),transparent 80%),var(--neon-base,#141329)!important
 }
 body:not(.in_global_drag) .quickAccessFriends.emptyQuickAccess{display:none!important}

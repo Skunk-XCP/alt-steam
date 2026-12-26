@@ -12,6 +12,9 @@ if(process.platform==='win32')app.setAppUserModelId(appId)
 if (smoke) app.setPath('userData',fs.mkdtempSync(path.join(app.getPath('temp'),'alt-test-')))
 protocol.registerSchemesAsPrivileged([{scheme:'art',privileges:{standard:true,secure:true}}])
 let main, chat, data, tray, quitting=false
+// Les anciens installateurs transmettent la version, sans argument --updated.
+const restarting=process.argv.includes('--updated')||process.argv.includes('--update-failed')||
+  (app.isPackaged&&process.env.ALT_VERSION===app.getVersion()&&!!process.env.ALT_STAGE)
 function showWindow(win){
   if(!win||win.isDestroyed())return
   if(win.isMinimized())win.restore()
@@ -180,6 +183,7 @@ app.whenReady().then(async()=>{
     main.hide()
   })
   await main.loadFile('index.html')
+  if(restarting&&!smoke)showWindow(main)
   if(smoke){
     await new Promise(resolve=>setTimeout(resolve,1300))
     if(checkAccounts){
@@ -304,6 +308,16 @@ app.whenReady().then(async()=>{
       try{
         const stats=await wc.executeJavaScript(`(()=>{
           const stats=Object.fromEntries([...$('#platformList').children].map(b=>[b.dataset.platform,b.querySelector('small').textContent]))
+          for(const key of ['gog','epic']){
+            if(!stats[key])continue
+            $('#platformList [data-platform='+key+']').click()
+            if(visible.length!==Number(stats[key])||source.platform!==key)throw Error('Filtre '+key)
+            $('#settings').click()
+            $('#integrations button[data-service='+key+']').click()
+            if(!$('#clientLogin').textContent.includes(platformNames[key]))throw Error('Paramètres '+key)
+            $('#closeSettings').click()
+          }
+          $('#platformList button').click()
           const shared=games.find(g=>g.sources[0].platform==='steam'&&g.sources[1]?.platform==='ubisoft')
           if(!shared)throw Error('Aucun jeu partagé Steam et Ubisoft')
           $('#platformList [data-platform=ubisoft]').click()
@@ -498,7 +512,34 @@ app.whenReady().then(async()=>{
         if(visible.length!==expected.filter(game=>game.installed).length)return false
         $('#clearFriend').click()
         $('#library').click()
-        return !friendId && visible.length===games.length
+        if(friendId||visible.length!==games.length||$('#friends').hidden)return false
+        select(shared,false)
+        $('#owners button').click()
+        $('#settings').click()
+        $('#friendFilter').click()
+        if(!$('#friends').hidden||friendId||!$('#clearFriend').hidden||visible.length!==games.length)return false
+        $('#closeSettings').click()
+        $('#owners button').click()
+        if(friendId!==id||$('#clearFriend span').hidden||!$('#friends').hidden)return false
+        $('#clearFriend').click()
+        $('#settings').click()
+        if($('#friendFilter').checked)return false
+        $('#friendFilter').click()
+        $('#closeSettings').click()
+        profiles.clear()
+        render()
+        if(!$('#friends').hidden)return false
+        buildProfiles()
+        render()
+        if($('#friends').hidden)return false
+        for(const platform of Object.keys(platformNames)){
+          if(!platform)continue
+          chooseSource({sources:[{platform,libraryOnly:true}]})
+          const button=$('#play')
+          if(button.scrollWidth>button.clientWidth||button.scrollHeight>button.clientHeight||button.offsetHeight!==44)return false
+        }
+        select(shared,false)
+        return true
       })()`)
       console.log('Filtre ami',ok)
       if(!ok)return app.exit(1)

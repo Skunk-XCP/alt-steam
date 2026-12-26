@@ -2,6 +2,12 @@
   const fallback='#9740ff'
   const presets=new Map([[fallback,'Violet'],['#ff142d','Rouge'],['#0009be','Bleu'],['#fefe1c','Jaune'],['#09a92e','Vert']])
   const compact=$('#compactNav')
+  const friendFilter=$('#friendFilter')
+  friendFilter.onchange=()=>{
+    localStorage.hideFriendFilter=friendFilter.checked?'0':'1'
+    if(!friendFilter.checked)friendId=null
+    render()
+  }
   setCompactNav(localStorage.compactNav==='1')
   let previewTimer
   function updateCompactHelp(){
@@ -172,6 +178,7 @@
     $('#presets').append(btn)
   }
   function settingsPage(page){
+    stopReading()
     endMenuPreview()
     dialog.dataset.page=page
     $('#appearanceTitle').textContent=platformNames[page]||{main:'Paramètres',themes:'Thème',custom:'Personnalisé'}[page]
@@ -197,6 +204,35 @@
   const message=$('#accountMessage')
   const login=$('#clientLogin'),sync=$('#syncLibrary'),forget=$('#forgetBattle')
   const choices=$('#eaChoices'),manual=$('#eaManual input')
+  const scrollButton=$('#eaScroll')
+  let reading=null
+  function stopReading(){
+    if(!reading)return
+    clearTimeout(reading.timer)
+    reading=null
+    scrollButton.textContent='Lire pendant le défilement · 1 min'
+    login.disabled=sync.disabled=$('#saveEA').disabled=false
+    message.textContent='Lecture terminée. Coche les jeux à conserver.'
+  }
+  scrollButton.onclick=()=>{
+    if(reading)return stopReading()
+    const session=reading={end:Date.now()+60000}
+    login.disabled=sync.disabled=$('#saveEA').disabled=true
+    scrollButton.textContent='Arrêter la lecture'
+    message.textContent='Fais défiler lentement la bibliothèque EA, une rangée à la fois.'
+    async function scanRows(){
+      try{
+        const titles=await command('eaTitles')
+        if(session!==reading)return
+        for(const name of titles)addChoice(name,false)
+        message.textContent=choices.childElementCount+' propositions · continue à faire défiler EA app.'
+      }catch{if(session===reading)message.textContent='Laisse EA app ouverte sur la bibliothèque.'}
+      if(session!==reading)return
+      if(Date.now()>=session.end)stopReading()
+      else session.timer=setTimeout(scanRows,850)
+    }
+    scanRows()
+  }
   function addChoice(title,selected){
     if(!title)return
     const existing=[...choices.querySelectorAll('input')].find(input=>input.value===title)
@@ -228,9 +264,11 @@
     message.textContent=''
     summary(key)
     $('#accountInstructions').textContent={
+      gog:'Connecte-toi dans GOG GALAXY et laisse ta bibliothèque se synchroniser. Au retour, Alt Steam relira les licences locales GOG.',
+      epic:'Ouvre ta bibliothèque dans Epic Games. Alt Steam lit le dernier cache de jeux synchronisé par le nouveau lanceur et les installations classiques.',
       ubisoft:'Connecte-toi dans Ubisoft Connect et ouvre ta bibliothèque. Au retour, Alt Steam relira le cache local, y compris les titres non installés disponibles.',
       battle:'Connexion sur le site Battle.net. Les jeux listés sur ton compte seront actualisés au démarrage. Certains titres peuvent manquer.',
-      ea:'Connecte-toi dans EA app et affiche la bibliothèque. Lance la lecture, puis coche les titres à conserver. Tu peux aussi ajouter un titre à la main.'
+      ea:'Affiche la bibliothèque EA sans réduire la fenêtre. La lecture utilise les libellés accessibles ou la reconnaissance locale du texte au centre de la fenêtre. Coche les jeux à conserver.'
     }[key]
     $('#eaImport').hidden=key!=='ea'
     settingsPage(key)
@@ -240,7 +278,7 @@
       for(const name of await command('eaList'))addChoice(name,true)
     }
   }
-  let pendingUbi=false
+  let pendingClient=null
   async function perform(task){
     const key=dialog.dataset.page
     const controls=[...$('#accountPanel').querySelectorAll('button'),$('#settingsBack')]
@@ -265,24 +303,24 @@
     }
     const opened=await action('openClient',key)
     if(opened==='download')return 'Client introuvable. La page officielle de téléchargement est ouverte.'
-    pendingUbi=key==='ubisoft'
+    pendingClient=['ubisoft','gog','epic'].includes(key)?key:null
     return 'Client ouvert.'
   })
   async function rescan(){
-    pendingUbi=false
+    pendingClient=null
     await refresh()
     return 'Analyse terminée.'
   }
   window.addEventListener('focus',()=>{
-    if(!pendingUbi)return
-    if(dialog.open&&dialog.dataset.page==='ubisoft')perform(rescan)
+    if(!pendingClient)return
+    if(dialog.open&&dialog.dataset.page===pendingClient)perform(rescan)
     else rescan().catch(()=>toast('Actualisation impossible'))
   })
   sync.onclick=()=>perform(async key=>{
     if(key!=='ea')return rescan()
     const labels=await command('eaTitles')
     for(const title of labels)addChoice(title,false)
-    return labels.length?'Vérifie les libellés proposés avant de les enregistrer.':'Aucun titre détecté.'
+    return labels.length?'Vérifie les libellés proposés avant de les enregistrer.':'Aucun titre détecté. Affiche la bibliothèque dans EA app et réessaie.'
   })
   forget.onclick=()=>perform(async()=>{
     await command('forgetBattle')
@@ -294,7 +332,7 @@
     await refresh()
     return 'Sélection enregistrée sur ce PC.'
   })
-  for(const key of ['ubisoft','battle','ea']){
+  for(const key of ['ubisoft','battle','ea','gog','epic']){
     const shortcut=document.createElement('button')
     shortcut.append(mark(key),platformNames[key])
     shortcut.onclick=()=>{$('#settings').click();manage(key)}
@@ -320,6 +358,7 @@
   }
   $('#settings').onclick=()=>{
     compact.checked=localStorage.compactNav==='1'
+    friendFilter.checked=localStorage.hideFriendFilter!=='1'
     updateCompactHelp()
     settingsPage('main')
     for(const input of toggles)input.checked=localStorage['hide-'+input.value]!=='1'
@@ -329,6 +368,7 @@
   }
   $('#resetColor').onclick=()=>load(fallback)
   function closePicker(){
+    stopReading()
     endMenuPreview()
     dialog.close()
     action('shop','resume')

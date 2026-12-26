@@ -33,7 +33,7 @@ module.exports = async function checkChat(win,main){
     <div class="chat_main singlewindow">
       <div id="store"><a href="https://store.steampowered.com/">Magasin</a><a href="https://help.steampowered.com/">Support</a></div>
       <div class="chat_main_flex">
-        <div class="friendsListContainer"><div class="friendsListSectionTitle">Contacts</div>
+        <div class="friendsListContainer"><div class="currentUserContainer" style="height:48px">Profil</div><div class="friendsListSectionTitle">Contacts</div>
           <div class="friendlistListContainer"><div class="friend">Exemple</div></div></div>
         <div class="singleWindowDivider"></div>
         <div class="multiChatDialog"><div class="chatTabList"><div draggable="true">Exemple</div></div>
@@ -48,6 +48,54 @@ module.exports = async function checkChat(win,main){
   assert.ok(await run("document.querySelector('.friendsListContainer').offsetWidth===innerWidth"))
   console.log('Liste seule',win.getBounds().width)
   await checkHeader(win,'friends-controls')
+  if(!process.argv.includes('--check-social')){
+    assert.equal(win.social,undefined)
+    assert.equal(await run("getComputedStyle(document.querySelector('.currentUserContainer')).marginBottom"),'0px')
+    console.log('Chat Steam seul, sans barre de plateformes ni espace réservé')
+  }else{
+    const social=code=>win.social.webContents.executeJavaScript(code)
+    await until(()=>run("parseInt(document.documentElement.style.getPropertyValue('--alt-social-space'))===40"))
+    assert.deepEqual(await social("Array.from(document.querySelectorAll('nav button'),b=>b.id)"),['all','steam','ubisoft','ea','battle','gog','epic'])
+    assert.ok(await social("Array.from(document.querySelectorAll('nav button')).every(b=>b.getBoundingClientRect().right<=innerWidth)"))
+    if(process.argv.includes('--preview')){
+      win.showInactive()
+      await wait(900)
+      const strip=await win.social.webContents.capturePage()
+      const dir=require('node:path').join(__dirname,'release','test')
+      require('node:fs').mkdirSync(dir,{recursive:true})
+      require('node:fs').writeFileSync(require('node:path').join(dir,'social.png'),strip.toPNG())
+    }
+    await social("document.querySelector('#ea').click()")
+    await until(()=>win.social.getBounds().height>100)
+    win.social.webContents.send('social-data',{ea:{running:true,friends:[{name:'Exemple EA',state:'online',status:'En ligne'}]}})
+    await until(()=>social("document.querySelector('strong')?.textContent==='Exemple EA'"))
+    assert.ok(await social("!document.querySelector('#readEA').hidden"))
+    assert.ok(await run("!document.body.textContent.includes('Exemple EA')"))
+    await social("document.querySelector('#steam').click()")
+    await until(()=>win.social.getBounds().height===40)
+    await social("document.querySelector('#all').click()")
+    if(process.argv.includes('--check-ubisoft')){
+      const {ubisoft}=await require('./friends').readFriends()
+      assert.ok(ubisoft.friends.length>0)
+      for(const filter of ['ubisoft','all']){
+        await social("document.getElementById('"+filter+"').click()")
+        win.social.webContents.send('social-data',{ubisoft})
+        await until(()=>social("document.querySelectorAll('.row .ubisoft').length==="+ubisoft.friends.length))
+        console.log(filter,ubisoft.friends.length,'contacts Ubisoft')
+      }
+    }
+    console.log('Filtres Amis et isolation de la liste externe OK')
+    await social("document.querySelector('#ubisoft').click()")
+    win.publishTestContacts({ubisoft:{running:true,friends:[{name:'Exemple Ubisoft',status:'En ligne',state:'online'}]}})
+    win.publishTestContacts({ubisoft:{running:false,friends:[]}})
+    await until(()=>social("!document.querySelector('#saved').hidden && document.querySelector('strong')?.textContent==='Exemple Ubisoft' && !document.querySelector('.online')"))
+    await social("document.querySelector('#all').click()")
+    await until(()=>social("document.querySelector('small')?.textContent.includes('mémorisée')"))
+    await social("document.querySelector('#ubisoft').click();document.querySelector('#forget').click()")
+    await until(()=>social("!document.querySelector('.row') && document.querySelector('#saved').hidden"))
+    await social("document.querySelector('#all').click()")
+    console.log('Ubisoft fermé : liste mémorisée, statuts retirés et effacement vérifiés')
+  }
   const open=()=>run("document.querySelector('.chatDialogs').innerHTML='<div class=chatWindow>Conversation</div>'")
   const close=()=>run("document.querySelector('.chatDialogs').innerHTML='<div class=emptyChatDialogs></div>'")
   await open()

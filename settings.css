@@ -12,11 +12,11 @@ body:has(#appearance[open]) :is(button,summary,label){transition:none}
 #closeSettings{margin-left:auto}
 #appearance #settingsBack{padding:7px;margin-left:-7px}
 #appearance:not([data-page=main]) :is(#steamOptions,#integrations,#updates,#updateStatus){display:none}
-#appearance :is(#openThemes,#customTheme,#presets button),#compactRow{
+#appearance :is(#openThemes,#customTheme,#presets button),.settingSwitch{
   display:flex;align-items:center;width:100%;height:44px;justify-content:start;
   gap:12px;padding:0 10px;color:#f5f4ff;font-weight:500
 }
-#appearance #openThemes,#compactRow{background:#ffffff05;border:1px solid #ffffff0e;border-radius:10px}
+#appearance #openThemes,.settingSwitch{background:#ffffff05;border:1px solid #ffffff0e;border-radius:10px}
 #themeName{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
 #themeName::before,#presets button::before{
   content:"";width:13px;height:13px;border-radius:50%;background:var(--swatch);
@@ -30,13 +30,13 @@ body:has(#appearance[open]) :is(button,summary,label){transition:none}
   color:white;background:var(--neon-panel,#382d57);box-shadow:inset 0 0 0 1px var(--alt-rim)
 }
 #appearance #customTheme{margin-top:14px;border:1px solid var(--alt-rim)}
-#appearance #compactRow{margin-top:6px;cursor:pointer}
-#appearance #compactRow:hover{box-shadow:var(--alt-glow)}
-#compactHelp{font-size:12px;color:var(--muted);line-height:1.45;margin:7px 10px}
-#compactNav{appearance:none;flex:none;width:36px;height:20px;border-radius:20px;background:#414056;cursor:pointer;margin:0 0 0 auto;padding:3px}
-#compactNav::before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:white}
-#compactNav:checked{background:var(--neon-action,#732ada);box-shadow:0 0 9px var(--alt-rim)}
-#compactNav:checked::before{transform:translateX(16px)}
+#appearance .settingSwitch{margin-top:6px;cursor:pointer}
+#appearance .settingSwitch:hover{box-shadow:var(--alt-glow)}
+.settingHint{font-size:12px;color:var(--muted);line-height:1.45;margin:7px 10px}
+.settingSwitch input{appearance:none;flex:none;width:36px;height:20px;border-radius:20px;background:#414056;cursor:pointer;margin:0 0 0 auto;padding:3px}
+.settingSwitch input::before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:white}
+.settingSwitch input:checked{background:var(--neon-action,#732ada);box-shadow:0 0 9px var(--alt-rim)}
+.settingSwitch input:checked::before{transform:translateX(16px)}
 #appearance button{font-weight:500;gap:7px;color:#deddea}
 #appearance button:enabled:is(:hover,:focus-visible){color:white;box-shadow:var(--alt-glow)}
 #appearance :focus-visible{outline:2px solid var(--alt-light);outline-offset:3px}

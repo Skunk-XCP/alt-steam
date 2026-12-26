@@ -13,6 +13,8 @@ Cette version de test ne possède pas de signature numérique.
    Le bouton Actualiser permet de relancer la détection.
 
 Dans Paramètres → Bibliothèques supplémentaires, clique sur Gérer.
+GOG GALAXY et Epic Games : ouvre la bibliothèque dans le client officiel, puis
+actualise Alt Steam. Les titres sont lus dans les catalogues locaux synchronisés.
 Ubisoft Connect : ouvre ta bibliothèque dans le client et reviens dans Alt Steam.
 Battle.net : la connexion web permet d’importer les titres du compte. Sur un PC
 partagé, déconnecte cette session dans Gérer pour effacer les titres importés.
@@ -20,7 +22,7 @@ EA app : affiche ta bibliothèque dans EA app, lance la lecture des titres visib
 puis vérifie et enregistre la sélection. Cet import manuel reste sur ce PC.
 Les imports Battle.net et EA sont expérimentaux.
 Utilise le filtre Plateformes et les logos de la bannière
-pour choisir le client. Les jaquettes complémentaires proviennent d’Ubisoft et Steam.
+pour choisir le client. Les jaquettes proviennent d’Ubisoft, Steam, GOG et Epic.
 Les clients officiels gèrent les licences et les téléchargements. Les listes
 peuvent être incomplètes ou contenir des jeux auxquels tu n’as plus accès.
 Les favoris et la couleur sont enregistrés dans ton profil Windows.

@@ -34,6 +34,32 @@ $backup = [IO.Path]::Combine($stage, 'backup')
 [void][IO.Directory]::CreateDirectory($backup)
 [IO.File]::WriteAllText([IO.Path]::Combine($stage,'ready'), 'ready')
 if (!$parent.WaitForExit(60000)) { exit 1 }
+function Start-AltSteamWindow([string]$Mode) {
+    # Electron can exit early while Windows releases the previous instance.
+    for ($attempt = 1; $attempt -le 2; $attempt++) {
+        try {
+            $client = Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList $Mode -WindowStyle Normal -PassThru
+        } catch {
+            if ($attempt -eq 2) { throw }
+            Start-Sleep -Milliseconds 1200
+            continue
+        }
+        for ($i = 0; $i -lt 100; $i++) {
+            $client.Refresh()
+            if ($client.HasExited) { break }
+            if ($client.MainWindowHandle -ne [IntPtr]::Zero) { return }
+            Start-Sleep -Milliseconds 200
+        }
+        if (!$client.HasExited) {
+            # A second launch asks the running instance to show its window.
+            # Never replace the files of a client that is still starting.
+            Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList $Mode -WindowStyle Normal -ErrorAction SilentlyContinue
+            return
+        }
+        if ($attempt -eq 1) { Start-Sleep -Milliseconds 1200 }
+    }
+    throw 'Client exited before showing a window'
+}
 $clean = $false
 try {
     foreach ($file in $files) {
@@ -53,7 +79,7 @@ try {
         }
         $changes.Push(@{Target=$target; Old=$old})
     }
-    Start-Process -FilePath $exe -WorkingDirectory $root
+    Start-AltSteamWindow '--updated'
     $clean = $true
 } catch {
     while ($changes.Count) {
@@ -62,7 +88,7 @@ try {
         else { [IO.File]::Delete($change.Target) }
     }
     $clean = $true
-    Start-Process -FilePath $exe -WorkingDirectory $root -ArgumentList '--update-failed'
+    Start-AltSteamWindow '--update-failed'
 } finally {
     if ($clean) { [IO.Directory]::Delete($stage, $true) }
 }

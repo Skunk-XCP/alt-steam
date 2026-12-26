@@ -97,6 +97,7 @@ async function eaTitles(){
 }
 
 function accounts(parent,dir){
+  const grid={}
   const battle=()=>require('electron').session.fromPartition(battlePartition)
   const file=key=>path.join(dir,key+'-library.json')
   const read=key=>{
@@ -129,7 +130,12 @@ function accounts(parent,dir){
         await battle().clearData()
         return
       }
-      if(type==='eaTitles')return eaTitles()
+      if(type==='eaTitles'){
+        const accessible=await eaTitles().catch(()=>[])
+        if(accessible.length)return accessible
+        const {readArea,eaLibrary}=require('./ea-visible')
+        return names(eaLibrary(await readArea('library'),grid))
+      }
       if(type==='eaList')return read('ea')
       if(type==='saveEA'&&Array.isArray(titles)&&titles.length<=5000)return save('ea',titles)
       throw Error('Commande inconnue')

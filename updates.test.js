@@ -22,8 +22,10 @@ test('Le ZIP doit correspondre à la taille et au SHA-256 publiés',async t=>{
   await assert.rejects(download({...asset,size:1},path.join(dir,'big'),request),/volumineuse/)
   await assert.rejects(download({...asset,digest:null},path.join(dir,'none'),request),/vérifiable/)
 })
-for(const locked of [false,true])test(locked?'Restauration après verrouillage':'Remplacement du client portable',
+for(const scenario of ['normal','locked','retry','failure'])test('Redémarrage du client portable — '+scenario,
   {skip:process.platform!=='win32'},t=>{
+    const locked=scenario==='locked'
+    const rollback=locked||scenario==='failure'
     const root=fixture(t)
     const stage=fs.mkdtempSync(path.join(root,'.alt-update-'))
     const src=path.join(root,'fixture','Alt Steam')
@@ -43,14 +45,24 @@ for(const locked of [false,true])test(locked?'Restauration après verrouillage':
         $fake | Add-Member ScriptMethod WaitForExit {return $true}
         return $fake
       }
-      function Start-Process($FilePath,$WorkingDirectory,$ArgumentList) {Write-Output "RESTART $ArgumentList"}
+      $script:attempts=0
+      function Start-Sleep($Milliseconds) {}
+      function Start-Process($FilePath,$WorkingDirectory,$ArgumentList,$WindowStyle,[switch]$PassThru) {
+        if($FilePath -ne $exe -or $WorkingDirectory -ne $root -or $WindowStyle -ne 'Normal' -or !$PassThru){throw 'Invalid restart'}
+        $script:attempts++
+        Write-Host "RESTART $ArgumentList"
+        $exit=$ArgumentList -eq '--updated' -and ('${scenario}' -eq 'failure' -or ('${scenario}' -eq 'retry' -and $script:attempts -eq 1))
+        $fake=[pscustomobject]@{HasExited=$exit;MainWindowHandle=[IntPtr]1}
+        $fake | Add-Member ScriptMethod Refresh {}
+        return $fake
+      }
       ${locked?"$lock=[IO.File]::OpenRead((Join-Path (Get-Location) 'z.dll'))":''}
     `
     const output=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',wrapper+script],
       {windowsHide:true,cwd:root,env:{...process.env,ALT_STAGE:stage,ALT_VERSION:'2.0.0'},encoding:'utf8'})
-    assert.match(output,/RESTART/)
-    assert.equal(output.includes('--update-failed'),locked)
-    assert.equal(fs.readFileSync(path.join(root,'Alt Steam.exe'),'utf8'),locked?'old':'new')
+    assert.equal(output.match(/RESTART --updated/g)?.length||0,locked?0:scenario==='normal'?1:2)
+    assert.equal(output.includes('--update-failed'),rollback)
+    assert.equal(fs.readFileSync(path.join(root,'Alt Steam.exe'),'utf8'),rollback?'old':'new')
     assert.equal(fs.readFileSync(path.join(root,'personal.txt'),'utf8'),'keep')
     assert.equal(fs.existsSync(stage),false)
   })

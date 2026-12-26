@@ -13,6 +13,24 @@ if(window.top===window && (
   })
   // Ne transmettre ni l’identité du contact ni le contenu de la discussion.
   const testing=location.protocol==='data:'
+  const externalFriends=process.argv.includes('--alt-social')
+  let socialSpace=0,lastPosition=''
+  function reportPosition(){
+    const list=document.querySelector('.friendsListContainer:not(.collapsed)')
+    const user=list?.querySelector('.currentUserContainer')
+    const box=list?.getBoundingClientRect(),header=user?.getBoundingClientRect()
+    const pos=header?.height&&box.width>0?[box.x,header.bottom,box.width,box.bottom].map(Math.round):null
+    const key=JSON.stringify(pos)
+    if(key!==lastPosition){
+      lastPosition=key
+      ipcRenderer.send('social-position',pos)
+    }
+  }
+  if(externalFriends)ipcRenderer.on('social-space',(_,height)=>{
+    if(height===socialSpace)return
+    socialSpace=height
+    document.documentElement.style.setProperty('--alt-social-space',height+'px')
+  })
   // Steam restaure ses onglets dans chaque nouvelle vue. Seule la nouvelle
   // liste doit les fermer, jusqu'à la première action volontaire sur un contact.
   let listOnly=process.argv.includes('--alt-friends-only')
@@ -86,6 +104,11 @@ if(window.top===window && (
   }
   window.addEventListener('DOMContentLoaded',()=>{
     inspect()
+    if(externalFriends){
+      reportPosition()
+      window.addEventListener('resize',reportPosition)
+      setInterval(reportPosition,250)
+    }
     // Éviter les sauts de largeur lors du remplacement d’un onglet.
     new MutationObserver(()=>{
       if(timer)return

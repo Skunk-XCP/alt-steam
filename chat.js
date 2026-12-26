@@ -41,6 +41,9 @@ function createChat(test) {
   require('./window-controls')(win)
   win.setMenu(null)
   const panels=new Set()
+  // Filtres externes conservés pour les tests, désactivés dans le client.
+  const externalFriends=test&&process.argv.includes('--check-social')
+  const social=externalFriends?require('./social-view')(win,test):null
   let primary
   let preview, replacement
   const isChat=url=>url.origin==='https://steamcommunity.com' && /^\/chat(\/|$)/.test(url.pathname)
@@ -94,7 +97,7 @@ function createChat(test) {
     panel.host=host
     host.contentView.addChildView(panel.view)
     host.remote=panel.wc
-    if(host===win)primary=panel
+    if(host===win){primary=panel;social?.attach(panel)}
     if(panel.ready)panel.wc.send('alt-floating',host!==win)
     size(panel)
   }
@@ -232,6 +235,7 @@ function createChat(test) {
   }
   function createPanel(listOnly=false){
     const additionalArguments=test?['--alt-layout-test']:[]
+    if(social)additionalArguments.push('--alt-social')
     if(listOnly)additionalArguments.push('--alt-friends-only')
     const view=new WebContentsView({webPreferences:{
       preload:path.join(__dirname,'chat-layout.js'),additionalArguments,
@@ -251,6 +255,9 @@ function createChat(test) {
     wc.on('will-navigate',limit)
     wc.on('will-redirect',limit)
     const validEvent=e=>panels.has(panel)&&e.senderFrame===wc.mainFrame&&layoutPage(new URL(wc.getURL()))
+    if(social)wc.ipc.on('social-position',(e,pos)=>{
+      if(validEvent(e))social.position(panel,pos)
+    })
     wc.ipc.on('alt-compact',(event,value)=>{
       if(!validEvent(event)||typeof value!=='boolean')return
       panel.empty=value
@@ -271,6 +278,7 @@ function createChat(test) {
     wc.on('did-start-navigation',(_,url,inPlace,main)=>{
       if(!main||inPlace)return
       panel.ready=false
+      social?.position(panel,null)
       if(replacement?.panel===panel)cancelReplacement()
       if(preview?.panel===panel)stopPreview()
     })

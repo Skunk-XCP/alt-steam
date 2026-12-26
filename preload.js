@@ -1,8 +1,19 @@
 const {contextBridge,ipcRenderer}=require('electron')
 const launcher=location.pathname.endsWith('/index.html')
+if(location.protocol==='file:'&&location.pathname.endsWith('/social.html')){
+  contextBridge.exposeInMainWorld('social',{
+    layout:height=>ipcRenderer.send('social-layout',height),
+    filter:key=>ipcRenderer.send('social-filter',key),
+    readEA:enabled=>ipcRenderer.send('social-ea',enabled),
+    forgetUbisoft:()=>ipcRenderer.invoke('social-forget-ubisoft'),
+    open:key=>ipcRenderer.invoke('social-open',key),
+    subscribe:fn=>ipcRenderer.on('social-data',(_,data)=>fn(data))
+  })
+}
 if(launcher)contextBridge.exposeInMainWorld('alt',{onConnected:fn=>ipcRenderer.on('steam-connected',()=>fn()),action:(name,id)=>ipcRenderer.invoke('action',name,id)})
 
 window.addEventListener('DOMContentLoaded',()=>{
+  if(!document.querySelector('header'))return
   const controls=document.createElement('div')
   controls.id='windowControls'
   controls.setAttribute('role','group')

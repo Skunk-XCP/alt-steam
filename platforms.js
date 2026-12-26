@@ -2,6 +2,7 @@ const fs=require('node:fs')
 const path=require('node:path')
 const {execFile,spawn}=require('node:child_process')
 const {promisify}=require('node:util')
+const stores=require('./storefronts')
 
 // Protobuf du cache Ubisoft. Seuls les identifiants et le texte de configuration sont lus.
 function fields(buffer,visit){
@@ -99,8 +100,8 @@ async function registry(){
 function local(dir){return typeof dir==='string'&&/^[a-z]:[\\/]/i.test(dir)&&fs.existsSync(dir)}
 async function discover(){
   if(process.platform!=='win32')return []
-  const reg=await registry()
-  const items=[]
+  const items=stores.discover()
+  const reg=await registry().catch(()=>({games:[],installs:[]}))
   const ea=new Set()
   const base=path.join(process.env.ProgramFiles,'EA Games')
   if(local(base))for(const name of fs.readdirSync(base))ea.add(path.join(base,name))
@@ -176,6 +177,8 @@ function target(source){
   const {platform,id,installed}=source
   if(platform==='steam'&&/^\d+$/.test(id))return (installed?'steam://rungameid/':'steam://install/')+id
   if(platform==='ubisoft'&&/^\d+$/.test(id))return 'uplay://launch/'+id+'/0'
+  if(platform==='gog'&&/^\d+$/.test(id))return installed?{gog:id}:'goggalaxy://openGameView/'+id
+  if(platform==='epic'&&stores.validEpic(id))return 'com.epicgames.launcher://apps/'+encodeURIComponent(id)+'?action=launch'
   if(platform==='ea'&&/^[a-z0-9._:,-]+$/i.test(id))return 'origin2://game/launch?offerIds='+id
   if(platform==='battle'&&[...battleCodes.values()].includes(id))return {code:id}
   throw Error('Jeu inconnu')
@@ -184,24 +187,32 @@ async function launch(source,shell){
   if(source.libraryOnly)return openClient(source.platform,shell)
   const link=target(source)
   if(typeof link==='string')return shell.openExternal(link)
-  const file=path.join(process.env['ProgramFiles(x86)'],'Battle.net','Battle.net Launcher.exe')
-  if(!fs.existsSync(file))throw Error('Battle.net indisponible')
+  const file=link.gog?galaxyPath():path.join(process.env['ProgramFiles(x86)'],'Battle.net','Battle.net Launcher.exe')
+  if(!fs.existsSync(file))throw Error('Client indisponible')
+  const args=link.gog?['/command=runGame','/gameId='+link.gog]:['--exec=launch '+link.code]
   await new Promise((resolve,reject)=>{
-    const child=spawn(file,['--exec=launch '+link.code],{detached:true,stdio:'ignore'})
+    const child=spawn(file,args,{detached:true,stdio:'ignore'})
     child.once('error',reject)
     child.once('spawn',()=>{child.unref();resolve()})
   })
+}
+function galaxyPath(){
+  const file=path.join(process.env.ProgramFiles||'C:/Program Files','GOG Galaxy/GalaxyClient.exe')
+  return fs.existsSync(file)?file:path.join(process.env['ProgramFiles(x86)']||'C:/Program Files (x86)','GOG Galaxy/GalaxyClient.exe')
 }
 async function openClient(platform,shell){
   const x86=process.env['ProgramFiles(x86)']||'C:/Program Files (x86)'
   const programs=process.env.ProgramFiles||'C:/Program Files'
   const clients=new Map([
+    ['gog',[galaxyPath(),'https://www.gog.com/galaxy']],
+    ['epic',[path.join(process.env.LOCALAPPDATA,'Epic Games/Launcher/EpicGamesLauncher.exe'),'https://store.epicgames.com/fr/download']],
     ['ubisoft',[path.join(x86,'Ubisoft/Ubisoft Game Launcher/UbisoftConnect.exe'),'https://www.ubisoft.com/fr-fr/ubisoft-connect']],
     ['battle',[path.join(x86,'Battle.net/Battle.net Launcher.exe'),'https://www.blizzard.com/fr-fr/apps/battle.net/desktop']],
     ['ea',[path.join(programs,'Electronic Arts/EA Desktop/EA Desktop/EADesktop.exe'),'https://www.ea.com/fr-fr/ea-app']]
   ])
   if(!clients.has(platform))throw Error('Plateforme inconnue')
   let [file,url]=clients.get(platform)
+  if(platform==='epic'&&!fs.existsSync(file))file=path.join(x86,'Epic Games/Launcher/Portal/Binaries/Win64/EpicGamesLauncher.exe')
   if(platform==='ubisoft'&&!fs.existsSync(file)){
     const reg=await registry()
     if(local(reg.ubi))file=path.join(reg.ubi,'UbisoftConnect.exe')
