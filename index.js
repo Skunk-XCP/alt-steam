@@ -285,7 +285,7 @@ app.whenReady().then(async()=>{
           const toggle=()=>{
             $('#settings').click()
             $('#integrations input[value=ubisoft]').click()
-            $('#saveColor').click()
+            $('#closeSettings').click()
           }
           toggle()
           if(current.id!==shared.id||source.platform!=='steam'||$('#platformList [data-platform=ubisoft]'))throw Error('Masquage Ubisoft')

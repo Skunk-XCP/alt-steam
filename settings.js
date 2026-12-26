@@ -1,5 +1,32 @@
 {
   const fallback='#9740ff'
+  const presets=new Map([[fallback,'Violet'],['#ff142d','Rouge'],['#0009be','Bleu'],['#fefe1c','Jaune'],['#09a92e','Vert']])
+  const compact=$('#compactNav')
+  setCompactNav(localStorage.compactNav==='1')
+  let previewTimer
+  function updateCompactHelp(){
+    $('#compactHelp').textContent=compact.checked
+      ?'Magasin, Bibliothèque et Nouveautés sont sous le logo Alt Steam.'
+      :'Magasin, Bibliothèque et Nouveautés sont dans la barre du haut.'
+  }
+  function endMenuPreview(){
+    clearTimeout(previewTimer)
+    communityOpen(false)
+  }
+  compact.onchange=()=>{
+    localStorage.compactNav=compact.checked?'1':'0'
+    setCompactNav(compact.checked)
+    updateCompactHelp()
+    endMenuPreview()
+    if(compact.checked){
+      communityOpen(true)
+      previewTimer=setTimeout(endMenuPreview,2500)
+    }else if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      for(const id of ['store','library','news']){
+        $('#'+id).animate([{color:'var(--accent)',boxShadow:'var(--alt-glow)'},{}],900)
+      }
+    }
+  }
   const dialog=$('#appearance'),pad=$('#spectrum'),hue=$('#hue'),hex=$('#hex')
   action('version').then(v=>$('#version').textContent='Alt Steam '+v)
   const check=$('#checkUpdate'),status=$('#updateStatus')
@@ -67,7 +94,12 @@
     const vars=neonPalette(value)
     for(const key of properties)document.documentElement.style.setProperty(key,vars[key]||'')
   }
+  let themeTimer
   function draw(updateText=true){
+    $('#themeName').textContent=presets.get(color)||'Personnalisé'
+    dialog.style.setProperty('--swatch',color)
+    for(const btn of $('#presets').children)btn.setAttribute('aria-pressed',String(color===btn.dataset.color))
+    $('#customTheme').classList.toggle('selected',!presets.has(color))
     pad.style.setProperty('--tone','hsl('+h+' 100% 50%)')
     pad.firstElementChild.style.left=s*100+'%'
     pad.firstElementChild.style.top=(1-v)*100+'%'
@@ -75,8 +107,12 @@
     $('#sample').style.backgroundColor=color
     if(updateText)hex.value=color.toUpperCase()
     hex.removeAttribute('aria-invalid')
-    $('#saveColor').disabled=false
     preview(color)
+    if(saved!==color){
+      localStorage.neon=saved=color
+      clearTimeout(themeTimer)
+      themeTimer=setTimeout(()=>action('theme',saved),80)
+    }
   }
   function load(value,updateText=true){
     color=value.toLowerCase()
@@ -124,21 +160,55 @@
     if(valid(value))load(value,false)
     else{
       hex.setAttribute('aria-invalid','true')
-      $('#saveColor').disabled=true
     }
   }
-  hex.onkeydown=e=>{if(e.key==='Enter')$('#saveColor').click()}
+  hex.onkeydown=e=>{if(e.key==='Enter'&&!hex.hasAttribute('aria-invalid'))hex.blur()}
+  for(const [value,name] of presets){
+    const btn=document.createElement('button')
+    btn.dataset.color=value
+    btn.style.setProperty('--swatch',value)
+    btn.append(name,lucide.createElement(lucide.Check))
+    btn.onclick=()=>load(value)
+    $('#presets').append(btn)
+  }
+  function settingsPage(page){
+    endMenuPreview()
+    dialog.dataset.page=page
+    $('#appearanceTitle').textContent={main:'Paramètres',themes:'Thème',custom:'Personnalisé'}[page]
+    $('#settingsBack').hidden=page==='main'
+    $('#generalSettings').hidden=page!=='main'
+    $('#themes').hidden=page!=='themes'
+    $('#customPalette').hidden=page!=='custom'
+    dialog.scrollTop=0
+    if(dialog.open){
+      const target=page==='main'?$('#openThemes'):page==='themes'?$('#presets [aria-pressed=true]')||$('#customTheme'):pad
+      target.focus({preventScroll:true})
+    }
+  }
+  $('#openThemes').onclick=()=>settingsPage('themes')
+  $('#customTheme').onclick=()=>settingsPage('custom')
+  $('#settingsBack').onclick=()=>{
+    if(hex.hasAttribute('aria-invalid'))load(color)
+    settingsPage(dialog.dataset.page==='custom'?'themes':'main')
+  }
   const toggles=[]
   for(const key of ['ubisoft','battle','ea']){
     const row=document.createElement('label')
     const input=document.createElement('input')
     input.type='checkbox'
     input.value=key
+    input.onchange=()=>{
+      localStorage['hide-'+key]=input.checked?'0':'1'
+      applyPlatforms()
+    }
     row.append(mark(key),platformNames[key],input)
     toggles.push(input)
     $('#integrations').append(row)
   }
   $('#settings').onclick=()=>{
+    compact.checked=localStorage.compactNav==='1'
+    updateCompactHelp()
+    settingsPage('main')
     for(const input of toggles)input.checked=localStorage['hide-'+input.value]!=='1'
     action('shop','pause')
     load(saved)
@@ -146,7 +216,7 @@
   }
   $('#resetColor').onclick=()=>load(fallback)
   function closePicker(){
-    preview(saved)
+    endMenuPreview()
     dialog.close()
     action('shop','resume')
   }
@@ -159,15 +229,8 @@
     await refresh()
     toast('Bibliothèque Steam déconnectée')
   }
-  $('#cancelColor').onclick=$('#discard').onclick=closePicker
+  $('#closeSettings').onclick=closePicker
   dialog.oncancel=e=>{e.preventDefault();closePicker()}
-  $('#saveColor').onclick=()=>{
-    for(const input of toggles)localStorage['hide-'+input.value]=input.checked?'0':'1'
-    applyPlatforms()
-    localStorage.neon=saved=color
-    action('theme',saved)
-    closePicker()
-  }
   preview(saved)
   action('theme',saved)
 }

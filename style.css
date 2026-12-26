@@ -29,6 +29,12 @@ header .brand:is(:hover,[aria-expanded=true]){background:none;box-shadow:none}
 #communityPanel{position:absolute;left:-6px;top:calc(100% + 6px);width:116px;padding:4px;app-region:no-drag;background:var(--neon-base,#19162d);border:1px solid var(--alt-rim);border-radius:11px;box-shadow:0 8px 24px #0008}
 #communityPanel button{width:100%;height:30px;padding:0 12px;justify-content:start;color:#eceaf6;font-size:13px;font-weight:500;border-radius:7px}
 #communityPanel button[aria-current=page]{color:var(--accent)}
+#communityPanel.compact{width:148px}
+#communityPanel.compact svg{display:none}
+header:has(#webTools:not([hidden])) #communityPanel.compact{
+  display:grid;grid-template-columns:repeat(3,auto);width:max-content
+}
+header:has(#webTools:not([hidden])) #communityPanel.compact button{padding-inline:9px;height:29px}
 #communityPanel button:is(:hover,:focus-visible){color:white;background:var(--neon-panel,#382d57);box-shadow:var(--alt-glow)}
 /* Relier le logo au menu, y compris au-dessus de la zone de déplacement de la fenêtre. */
 #community:has(#communityPanel:not([hidden]))::before{

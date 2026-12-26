@@ -7,8 +7,36 @@
 #appearance::backdrop{background:#03020b30}
 body:has(#appearance[open]) :is(button,summary,label){transition:none}
 #appearance h2{font-size:20px}
-.settingHead,.settingFoot,.colorRow{display:flex;align-items:center;gap:10px}
-.settingHead{justify-content:space-between;margin-bottom:16px}
+.settingHead,.colorRow{display:flex;align-items:center;gap:10px}
+.settingHead{margin-bottom:14px}
+#closeSettings{margin-left:auto}
+#appearance #settingsBack{padding:7px;margin-left:-7px}
+#appearance:not([data-page=main]) :is(#steamOptions,#integrations,#updates,#updateStatus){display:none}
+#appearance :is(#openThemes,#customTheme,#presets button),#compactRow{
+  display:flex;align-items:center;width:100%;height:44px;justify-content:start;
+  gap:12px;padding:0 10px;color:#f5f4ff;font-weight:500
+}
+#appearance #openThemes,#compactRow{background:#ffffff05;border:1px solid #ffffff0e;border-radius:10px}
+#themeName{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+#themeName::before,#presets button::before{
+  content:"";width:13px;height:13px;border-radius:50%;background:var(--swatch);
+  border:1px solid #ffffff35;box-shadow:0 0 11px color-mix(in srgb,var(--swatch) 48%,transparent)
+}
+#presets button::before{width:20px;height:20px}
+#presets{display:grid;gap:5px}
+#presets button svg,#customTheme svg:last-child{margin-left:auto}
+#presets button[aria-pressed=false] svg{visibility:hidden}
+#appearance #presets button[aria-pressed=true],#appearance #customTheme.selected{
+  color:white;background:var(--neon-panel,#382d57);box-shadow:inset 0 0 0 1px var(--alt-rim)
+}
+#appearance #customTheme{margin-top:14px;border:1px solid var(--alt-rim)}
+#appearance #compactRow{margin-top:6px;cursor:pointer}
+#appearance #compactRow:hover{box-shadow:var(--alt-glow)}
+#compactHelp{font-size:12px;color:var(--muted);line-height:1.45;margin:7px 10px}
+#compactNav{appearance:none;flex:none;width:36px;height:20px;border-radius:20px;background:#414056;cursor:pointer;margin:0 0 0 auto;padding:3px}
+#compactNav::before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:white}
+#compactNav:checked{background:var(--neon-action,#732ada);box-shadow:0 0 9px var(--alt-rim)}
+#compactNav:checked::before{transform:translateX(16px)}
 #appearance button{font-weight:500;gap:7px;color:#deddea}
 #appearance button:enabled:is(:hover,:focus-visible){color:white;box-shadow:var(--alt-glow)}
 #appearance :focus-visible{outline:2px solid var(--alt-light);outline-offset:3px}
@@ -30,9 +58,6 @@ body:has(#appearance[open]) :is(button,summary,label){transition:none}
 #hex[aria-invalid]{border-color:#ff657d}
 #resetColor{margin-left:auto;font-size:13px}
 #resetColor svg{width:15px}
-.settingFoot{margin-top:20px;justify-content:end;border-top:1px solid #ffffff15;padding-top:18px}
-#appearance #saveColor{background:var(--neon-action,#732ada);color:white;padding-inline:20px}
-#saveColor:disabled{opacity:.4;cursor:default}
 #appearance{max-height:calc(100vh - 92px);overflow:auto;scrollbar-width:thin}
 #updates{margin-top:16px;border-top:1px solid #ffffff15;padding-top:12px;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
 #appearance #checkUpdate{padding:7px;color:var(--accent)}

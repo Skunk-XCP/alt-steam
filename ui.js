@@ -281,6 +281,32 @@ window.alt.onConnected(async()=>{
   if(syncState==='ok')toast('Bibliothèque Steam synchronisée')
 })
 const community=$('#community'),brand=$('.brand'),panel=$('#communityPanel')
+function setCompactNav(enabled){
+  if(enabled!==panel.classList.contains('compact')){
+    panel.classList.toggle('compact',enabled)
+    if(enabled){
+      panel.prepend($('#store'),$('#library'),$('#news'))
+      for(const btn of panel.querySelectorAll('button[title]')){
+        const label=document.createElement('span')
+        label.textContent=btn.id==='news'?'Nouveautés':btn.title
+        btn.append(label)
+      }
+    }else{
+      for(const label of panel.querySelectorAll('button span'))label.remove()
+      $('#installed').before($('#library'))
+      $('#downloads').before($('#news'),$('#store'))
+    }
+  }
+  markNavigation()
+}
+function markNavigation(){
+  brand.classList.toggle('active',panel.contains(document.getElementById(page)))
+  for(const item of panel.children)item.setAttribute('aria-current',item.id===page?'page':'false')
+  for(const btn of document.querySelectorAll('nav button[id]')) {
+    btn.removeAttribute('aria-current')
+    btn.classList.toggle('active',btn.id===page)
+  }
+}
 let menuTimer,pinned=false
 function communityOpen(open){
   clearTimeout(menuTimer)
@@ -333,8 +359,7 @@ function showPage(name){
   const web=webPages.has(name)
   if(!web&&webPages.has(page))action('shop','close')
   page=name
-  brand.classList.toggle('active',name==='activity'||name==='profile')
-  for(const item of panel.children)item.setAttribute('aria-current',item.id===name?'page':'false')
+  markNavigation()
   $('#webTools').hidden=!web
   $('#refresh').hidden=web
   $('#externalStore').hidden=name!=='store'
@@ -342,7 +367,6 @@ function showPage(name){
   $('#storePanel').hidden=!web
   if($('article').hidden)$('#search').value=''
   $('#downloadPanel').hidden=name!=='downloads'
-  for(const btn of document.querySelectorAll('nav button[id]'))btn.classList.toggle('active',btn.id===page)
 }
 async function shop(command){
   const loading={connect:'de la connexion Steam',activity:'de l’activité',profile:'du profil',news:'des nouveautés',store:'du magasin'}

@@ -77,17 +77,27 @@
 </div>
 </main><output hidden></output>
 <dialog id="appearance" aria-labelledby="appearanceTitle">
-  <div class="settingHead"><h2 id="appearanceTitle">Paramètres</h2><button id="cancelColor" aria-label="Annuler"><i data-lucide="x"></i></button></div>
+  <div class="settingHead"><button id="settingsBack" hidden aria-label="Retour"><i data-lucide="arrow-left"></i></button><h2 id="appearanceTitle">Paramètres</h2><button id="closeSettings" aria-label="Fermer les paramètres"><i data-lucide="x"></i></button></div>
+  <div id="generalSettings">
+    <button id="openThemes"><i data-lucide="palette"></i>Thème<span id="themeName"></span><i data-lucide="chevron-right"></i></button>
+    <label id="compactRow"><i data-lucide="panel-top"></i>Menu compact<input type="checkbox" role="switch" id="compactNav" aria-describedby="compactHelp"></label>
+    <div id="compactHelp" role="status"></div>
+  </div>
+  <div id="themes" hidden>
+    <div id="presets"></div>
+    <button id="customTheme"><i data-lucide="pipette"></i>Personnalisé<i data-lucide="chevron-right"></i></button>
+  </div>
+  <div id="customPalette" hidden>
   <div id="spectrum" tabindex="0" role="group" aria-label="Saturation et luminosité, réglables avec les flèches"><i></i></div>
   <input id="hue" type="range" min="0" max="359" aria-label="Teinte">
   <div class="colorRow"><div id="sample"></div><input id="hex" aria-label="Code couleur hexadécimal" maxlength="7" spellcheck="false"><button id="resetColor"><i data-lucide="rotate-ccw"></i>Violet d’origine</button></div>
+  </div>
   <div id="steamOptions">
     <button id="accountLogin">Se connecter à Steam</button>
     <button id="disconnect" hidden>Déconnecter la bibliothèque</button>
     <button id="chooseFolder">Choisir le dossier Steam</button>
   </div>
   <fieldset id="integrations"><legend>Bibliothèques supplémentaires</legend></fieldset>
-  <div class="settingFoot"><button id="discard">Annuler</button><button id="saveColor">Appliquer</button></div>
   <div id="updates"><span id="version"></span><button id="checkUpdate">Vérifier les mises à jour</button></div>
   <div id="updateStatus" role="status"></div>
 </dialog>

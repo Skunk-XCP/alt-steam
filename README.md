@@ -76,4 +76,6 @@ Survole ou clique sur le logo Alt Steam à gauche de la recherche pour ouvrir **
 
 **Navigation** — La barre supérieure regroupe bibliothèque, jeux installés, favoris, nouveautés, magasin, téléchargements et chat. Le journal ouvre le hub Steam dans la session du magasin. La personnalisation nécessite une connexion web. Le menu du chat permet toujours d’ouvrir la liste native. Pour vérifier les largeurs de la barre, utiliser `npm start -- --smoke --check-nav`.
 
-**Apparence** — Cliquer sur la roue dentée, choisir la teinte puis ajuster la saturation et la luminosité dans le carré, ou saisir un code hexadécimal à six chiffres. Appliquer enregistre le choix sur ce PC. Échap annule. Violet d’origine rétablit le thème initial après validation. Les images des jeux et le raccourci Windows restent inchangés. Tester avec `npm start -- --smoke --check-theme`.
+**Thème** — Dans les paramètres, choisir **Thème**, puis Violet (par défaut), Rouge, Bleu, Jaune ou Vert. **Personnalisé** ouvre la palette avec saisie hexadécimale. Chaque couleur valide est enregistrée immédiatement sur ce PC. Échap ferme les paramètres. Les images des jeux et le raccourci Windows restent inchangés.
+
+**Menu compact** — Activer cette option pour regrouper Magasin, Bibliothèque, Nouveautés, Activité et Profil sous le logo Alt Steam. Le menu apparaît brièvement et le réglage est enregistré immédiatement. Désactiver l’option pour retrouver les trois icônes dans la barre du haut. Tester avec `npm start -- --smoke --check-theme`.
