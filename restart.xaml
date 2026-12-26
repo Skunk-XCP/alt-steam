@@ -1,5 +1,5 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        Title="Redémarrage d’Alt Steam" Width="380" Height="128"
+        Title="Redémarrage d’Umbra" Width="380" Height="128"
         WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
         Background="Transparent" WindowStartupLocation="Manual" ShowActivated="False"
         FontFamily="Segoe UI" UseLayoutRounding="True">
@@ -15,7 +15,7 @@
         <Image Name="Logo" Width="42" Height="42" Margin="0,0,16,0"
                RenderOptions.BitmapScalingMode="HighQuality"/>
         <StackPanel>
-          <TextBlock Text="Redémarrage d’Alt Steam" Foreground="White" FontSize="19" FontWeight="SemiBold"/>
+          <TextBlock Text="Redémarrage d’Umbra" Foreground="White" FontSize="19" FontWeight="SemiBold"/>
           <TextBlock Name="Status" Foreground="#CBBFE1" FontSize="13" Margin="0,4,0,0"/>
         </StackPanel>
       </DockPanel>

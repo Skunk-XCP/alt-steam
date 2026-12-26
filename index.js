@@ -9,7 +9,12 @@ const {createChat} = require('./chat')
 const appId='AltSteam.Launcher'
 const icon=path.join(__dirname,'alt-steam-neon.ico')
 if(process.platform==='win32')app.setAppUserModelId(appId)
-if (smoke) app.setPath('userData',fs.mkdtempSync(path.join(app.getPath('temp'),'alt-test-')))
+// Keep the original Chromium profile and partition paths even after the brand change.
+const profilePath=smoke?fs.mkdtempSync(path.join(app.getPath('temp'),'alt-test-')):
+  path.join(app.getPath('appData'),'Alt Steam')
+fs.mkdirSync(profilePath,{recursive:true})
+app.setPath('userData',profilePath)
+app.setPath('sessionData',profilePath)
 protocol.registerSchemesAsPrivileged([{scheme:'art',privileges:{standard:true,secure:true}}])
 let main, chat, data, tray, quitting=false
 // Les anciens installateurs transmettent la version, sans argument --updated.
@@ -50,14 +55,14 @@ function openChat(){
 }
 app.whenReady().then(async()=>{
   if(process.platform==='win32' && process.argv.includes('--shortcut')){
-    const file=path.join(__dirname,'Alt Steam.lnk')
+    const file=path.join(__dirname,'Umbra.lnk')
     const shortcutIcon=icon
     const ok=shell.writeShortcutLink(file,'create',{
       target:process.execPath,cwd:__dirname,args:'"'+__dirname+'"',
-      description:'Alt Steam',icon:shortcutIcon,iconIndex:0,appUserModelId:appId
+      description:'Umbra',icon:shortcutIcon,iconIndex:0,appUserModelId:appId
     })
     if(!ok||shell.readShortcutLink(file).icon!==shortcutIcon) return app.exit(1)
-    const pinned=path.join(app.getPath('appData'),'Microsoft/Windows/Start Menu/Programs/Alt Steam.lnk')
+    const pinned=path.join(app.getPath('appData'),'Microsoft/Windows/Start Menu/Programs/Umbra.lnk')
     if(fs.existsSync(pinned)){
       const before=shell.readShortcutLink(pinned)
       if(before.appUserModelId!==appId||before.target!==process.execPath)return app.exit(1)
@@ -168,13 +173,13 @@ app.whenReady().then(async()=>{
   mainSize.track(main)
   if(!smoke||process.argv.includes('--check-tray')){
     tray=new Tray(icon)
-    tray.setToolTip('Alt Steam')
+    tray.setToolTip('Umbra')
     tray.on('click',()=>showWindow(main))
     tray.setContextMenu(Menu.buildFromTemplate([
-      {label:'Ouvrir Alt Steam',click:()=>showWindow(main)},
+      {label:'Ouvrir Umbra',click:()=>showWindow(main)},
       {label:'Amis et chat',click:openChat},
       {type:'separator'},
-      {label:'Quitter Alt Steam',click:()=>app.quit()}
+      {label:'Quitter Umbra',click:()=>app.quit()}
     ]))
   }
   main.on('close',event=>{
@@ -517,15 +522,15 @@ app.whenReady().then(async()=>{
         $('#owners button').click()
         $('#settings').click()
         $('#friendFilter').click()
-        if(!$('#friends').hidden||friendId||!$('#clearFriend').hidden||visible.length!==games.length)return false
+        if(!$('#friends').hidden||!$('#owners').hidden||friendId||!$('#clearFriend').hidden||visible.length!==games.length)return false
         $('#closeSettings').click()
-        $('#owners button').click()
-        if(friendId!==id||$('#clearFriend span').hidden||!$('#friends').hidden)return false
-        $('#clearFriend').click()
+        select(shared,false)
+        if(!$('#owners').hidden)return false
         $('#settings').click()
         if($('#friendFilter').checked)return false
         $('#friendFilter').click()
         $('#closeSettings').click()
+        if($('#friends').hidden||$('#owners').hidden||$('#owners').childElementCount!==shared.owners.length)return false
         profiles.clear()
         render()
         if(!$('#friends').hidden)return false

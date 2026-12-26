@@ -1,11 +1,11 @@
-ALT STEAM   ·   Windows 64 bits
+UMBRA   ·   Windows 64 bits
 
 Launcher indépendant pour Steam. Projet non officiel, sans affiliation avec Valve.
 Cette version de test ne possède pas de signature numérique.
 
 1. Pour jouer, installe Steam et connecte-toi dans le client officiel.
 2. Extrais tout le ZIP dans un dossier de ton choix.
-3. Lance Alt Steam.exe depuis le dossier extrait. Garde les autres fichiers à côté.
+3. Lance Umbra.exe (Alt Steam.exe après migration). Garde les autres fichiers à côté.
 4. Clique sur Se connecter à Steam dans la bibliothèque ou les paramètres.
    La session de bibliothèque reste sur ce PC, indépendamment du chat et du magasin.
    Pour l’effacer, utilise Paramètres → Déconnecter la bibliothèque.
@@ -14,8 +14,8 @@ Cette version de test ne possède pas de signature numérique.
 
 Dans Paramètres → Bibliothèques supplémentaires, clique sur Gérer.
 GOG GALAXY et Epic Games : ouvre la bibliothèque dans le client officiel, puis
-actualise Alt Steam. Les titres sont lus dans les catalogues locaux synchronisés.
-Ubisoft Connect : ouvre ta bibliothèque dans le client et reviens dans Alt Steam.
+actualise Umbra. Les titres sont lus dans les catalogues locaux synchronisés.
+Ubisoft Connect : ouvre ta bibliothèque dans le client et reviens dans Umbra.
 Battle.net : la connexion web permet d’importer les titres du compte. Sur un PC
 partagé, déconnecte cette session dans Gérer pour effacer les titres importés.
 EA app : affiche ta bibliothèque dans EA app, lance la lecture des titres visibles
@@ -30,12 +30,12 @@ Le magasin et le chat utilisent les pages officielles de Steam. Leur connexion
 peut être demandée séparément. La session du chat reste sur ce PC. Sur un PC
 partagé, utilise le menu ••• du chat pour la déconnecter après utilisation.
 
-Pour créer un raccourci, fais un clic droit sur Alt Steam.exe.
+Pour créer un raccourci, fais un clic droit sur Umbra.exe.
 La croix masque le client et laisse le chat ouvert. Clique sur l’icône près de
-l’horloge pour le retrouver. Clic droit puis Quitter Alt Steam pour tout fermer.
-Alt Steam vérifie GitHub au démarrage puis toutes les quatre heures.
+l’horloge pour le retrouver. Clic droit puis Quitter Umbra pour tout fermer.
+Umbra vérifie GitHub au démarrage puis toutes les quatre heures.
 Pour installer une mise à jour, clique sur la flèche cerclée après Amis et chat.
-Alt Steam redémarre automatiquement. Enregistre tes brouillons avant de cliquer.
+Umbra redémarre automatiquement. Enregistre tes brouillons avant de cliquer.
 Si le dossier est protégé en écriture, extrais le dernier ZIP dans un nouveau dossier.
 https://github.com/Skunk-XCP/alt-steam/releases/latest
 

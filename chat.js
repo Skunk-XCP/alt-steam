@@ -330,7 +330,7 @@ function createChat(test) {
     {label:'Recharger le chat',click:load},
     {label:'Ouvrir la liste dans Steam',click:()=>shell.openExternal('steam://open/friends')},
     {type:'separator'},
-    {label:'Déconnecter ce compte d’Alt Steam…',click:async()=>{
+    {label:'Déconnecter ce compte d’Umbra…',click:async()=>{
       const {response}=await dialog.showMessageBox(win,{message:'Effacer la session web du chat sur ce PC ?',
         detail:'Le client Steam restera connecté.',buttons:['Annuler','Déconnecter'],cancelId:0})
       const wc=primary.wc

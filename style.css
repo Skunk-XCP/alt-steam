@@ -51,10 +51,10 @@ header:has(#webTools:not([hidden])) #community:has(#communityPanel:not([hidden])
   left:100%;top:-15px;height:70px;width:16px;min-width:0
 }
 .brand span{
-  font-weight:400;color:var(--neon-text,#f1dbff);margin-left:4px;
+  font-weight:650;font-size:18px;letter-spacing:3.5px;color:var(--neon-text,#f1dbff);margin-left:0;
   text-shadow:0 0 2px var(--neon-soft,#dc91ff),0 0 6px var(--neon,#b33bff),0 0 14px rgb(from var(--neon,#822bff) r g b / 0.800);
 }
-.brand img{width:32px;height:32px;filter:var(--neon-icon,hue-rotate(0deg)) var(--alt-aura)}
+.brand img{width:44px;height:44px;filter:var(--neon-icon,hue-rotate(0deg)) var(--alt-aura)}
 header :is(label,button,nav,#webTools){app-region:no-drag}
 nav,#webTools{display:flex;align-items:center;gap:5px}
 header button{flex:none;width:40px;height:40px;border-radius:11px;color:#b1b8cf}
@@ -198,7 +198,6 @@ progress::-webkit-progress-value{background:var(--alt-flare);border-radius:6px;b
 
 
 .line>b{margin-right:auto}
-#clearFriend span{max-width:120px}
 #platform summary.active{color:var(--neon-text,#d6c6ff);background:var(--neon-panel,#372462)}
 #platformList small{margin-left:auto;color:var(--muted)}
 .platformIcon{display:inline-block;width:18px;height:18px;flex:none;background:currentColor;mask:var(--symbol) center/contain no-repeat}

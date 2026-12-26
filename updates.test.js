@@ -66,6 +66,13 @@ for(const scenario of ['normal','locked','retry','failure'])test('Redémarrage d
     assert.equal(fs.readFileSync(path.join(root,'personal.txt'),'utf8'),'keep')
     assert.equal(fs.existsSync(stage),false)
   })
+test('Chaque installation choisit son archive compatible',()=>{
+  for(const name of ['Umbra','Alt Steam']){
+    const release={tag_name:'v2.0.0',assets:[{name:name.replace(' ','-')+'-2.0.0-Windows-x64.zip',state:'uploaded'}]}
+    assert.equal(latestVersion(release,'1.0.7',name+'.exe'),'2.0.0')
+    assert.throws(()=>latestVersion(release,'1.0.7',name==='Umbra'?'Alt Steam.exe':'Umbra.exe'),/indisponible/)
+  }
+})
 test('Seules les versions stables plus récentes avec ZIP Windows sont proposées',()=>{
   const release={tag_name:'v1.10.0',assets:[{name:'Alt-Steam-1.10.0-Windows-x64.zip',state:'uploaded'}]}
   assert.equal(latestVersion(release,'1.9.9'),'1.10.0')

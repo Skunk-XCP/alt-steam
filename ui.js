@@ -133,7 +133,7 @@ function select(game,scroll=true){
   const last=game.played?'Dernière partie le '+new Date(game.played*1000).toLocaleDateString('fr-FR'):''
   $('#meta').textContent=[game.minutes?duration(game.minutes)+' de jeu':'',last].filter(Boolean).join('   •   ')
   const owners=$('#owners')
-  owners.hidden=!game.owners.length
+  owners.hidden=$('#friends').hidden||!game.owners.length
   owners.replaceChildren(...game.owners.map(({id,name})=>{
     const chip=document.createElement('button')
     chip.textContent=name
@@ -191,9 +191,6 @@ function render(){
   $('#friends summary span').textContent=profiles.get(friendId)||'Amis'
   $('#friends summary').classList.toggle('active',!!friendId)
   $('#clearFriend').hidden=!friendId
-  // Les bulles de la bannière restent utilisables même sans le menu Amis.
-  $('#clearFriend span').hidden=!$('#friends').hidden
-  $('#clearFriend span').textContent=profiles.get(friendId)||''
   for(const option of $('#profiles').children){
     option.classList.toggle('active',option.dataset.friend===friendId)
   }

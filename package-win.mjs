@@ -8,9 +8,14 @@ if(process.platform!=='win32'||process.arch!=='x64')throw Error('Compilation sou
 const {version,name,productName,main}=JSON.parse(fs.readFileSync('package.json','utf8'))
 const electron='node_modules/electron/dist'
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'alt-steam-build-'))
-const dir=path.join(temp,'Alt Steam')
+const dir=path.join(temp,productName)
 const app=path.join(dir,'resources','app')
-const output=path.resolve('release',process.argv.includes('--test')?'test':'','Alt-Steam-'+version+'-Windows-x64.zip')
+function archive(folder){
+  const output=path.resolve('release',process.argv.includes('--test')?'test':'',folder.replace(' ','-')+'-'+version+'-Windows-x64.zip')
+  fs.mkdirSync(path.dirname(output),{recursive:true})
+  execFileSync('tar.exe',['-a','-cf',output,'-C',temp,folder],{windowsHide:true})
+  console.log(output,Math.round(fs.statSync(output).size/1e6),'Mo')
+}
 function copy(src,dest){
   fs.mkdirSync(path.dirname(dest),{recursive:true})
   fs.copyFileSync(src,dest)
@@ -53,9 +58,11 @@ try{
   info.outputToResourceEntries(res.entries)
   res.outputResource(exe)
   fs.writeFileSync(path.join(dir,productName+'.exe'),Buffer.from(exe.generate()))
-  fs.mkdirSync(path.dirname(output),{recursive:true})
-  execFileSync('tar.exe',['-a','-cf',output,'-C',temp,'Alt Steam'],{windowsHide:true})
-  console.log(output,Math.round(fs.statSync(output).size/1e6),'Mo')
+  archive(productName)
+  // Existing updaters validate both names before replacing any installed file.
+  fs.renameSync(path.join(dir,productName+'.exe'),path.join(dir,'Alt Steam.exe'))
+  fs.renameSync(dir,path.join(temp,'Alt Steam'))
+  archive('Alt Steam')
 }finally{
   if(path.dirname(temp)===path.resolve(os.tmpdir()) && path.basename(temp).startsWith('alt-steam-build-'))
     fs.rmSync(temp,{recursive:true,force:true})

@@ -6,11 +6,14 @@ const {pipeline}=require('node:stream/promises')
 const repo='Skunk-XCP/alt-steam'
 const releases='https://github.com/'+repo+'/releases/latest'
 
-function latestVersion(release,current){
+function archiveName(version,exe=path.basename(process.execPath)){
+  return (exe==='Umbra.exe'?'Umbra':'Alt-Steam')+'-'+version+'-Windows-x64.zip'
+}
+function latestVersion(release,current,exe){
   const tag=release.tag_name
   if(!/^v\d+\.\d+\.\d+$/.test(tag)||release.draft||release.prerelease)throw Error('Version non stable')
   const version=tag.slice(1)
-  const asset='Alt-Steam-'+version+'-Windows-x64.zip'
+  const asset=archiveName(version,exe)
   if(!release.assets?.some(a=>a.name===asset&&a.state==='uploaded'))throw Error('Archive indisponible')
   const parts=current.split('.').map(Number)
   const diff=version.split('.').map((n,i)=>Number(n)-parts[i]).find(n=>n!==0)
@@ -25,7 +28,7 @@ async function lookup(current){
   const release=await res.json()
   const version=latestVersion(release,current)
   if(!version)return null
-  const name='Alt-Steam-'+version+'-Windows-x64.zip'
+  const name=archiveName(version)
   const asset=release.assets.find(a=>a.name===name&&a.state==='uploaded')
   return {version,size:asset.size,digest:asset.digest,url:'https://github.com/'+repo+'/releases/download/v'+version+'/'+name}
 }
@@ -67,14 +70,15 @@ function prepare(dir,asset){
     const child=spawn(powershell,['-NoProfile','-NonInteractive','-Command',launch],{
       cwd:path.dirname(dir),windowsHide:true,stdio:'ignore',
       env:{...process.env,ALT_HELPER:path.join(__dirname,'install-update.ps1'),
-        ALT_STAGE:dir,ALT_PARENT:String(process.pid),ALT_VERSION:asset.version,ALT_DIGEST:asset.digest.slice(7)}
+        ALT_STAGE:dir,ALT_PARENT:String(process.pid),ALT_VERSION:asset.version,ALT_DIGEST:asset.digest.slice(7),
+        ALT_EXE:path.basename(process.execPath)}
     })
     child.once('error',reject)
     child.once('exit',code=>code===0&&fs.existsSync(path.join(dir,'ready'))?resolve():reject(Error('Préparation impossible')))
   })
 }
 async function install(current,expected){
-  if(process.platform!=='win32'||process.arch!=='x64'||path.basename(process.execPath)!=='Alt Steam.exe'||
+  if(process.platform!=='win32'||process.arch!=='x64'||!['Alt Steam.exe','Umbra.exe'].includes(path.basename(process.execPath))||
      path.resolve(path.dirname(process.execPath),'resources','app')!==__dirname)throw Error('Version portable requise')
   const asset=await lookup(current)
   if(!asset||asset.version!==expected)throw Error('Version modifiée')

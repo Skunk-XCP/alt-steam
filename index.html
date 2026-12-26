@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' art: https://ubistatic3-a.akamaihd.net https://shared.fastly.steamstatic.com https://images.gog.com https://images.gog-statics.com https://cdn1.epicgames.com https://cdn2.epicgames.com; object-src 'none'; base-uri 'none'">
-<title>Alt Steam</title><link rel="stylesheet" href="style.css">
+<title>Umbra</title><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="settings.css">
 <link rel="stylesheet" href="window-controls.css">
 <script defer src="node_modules/lucide/dist/umd/lucide.min.js"></script><script defer src="palette.js"></script><script defer src="ui.js"></script><script defer src="settings.js"></script></head>
@@ -9,8 +9,8 @@
 <main>
 <header>
 <div id="community">
-  <button class="brand" aria-label="Menu Alt Steam" aria-expanded="false" aria-controls="communityPanel">
-    <img src="neon-32.png" alt=""><div>ALT<span>STEAM</span></div>
+  <button class="brand" aria-label="Menu Umbra" aria-expanded="false" aria-controls="communityPanel">
+    <img src="neon-256.png" alt=""><div><span>UMBRA</span></div>
   </button>
   <div id="communityPanel" hidden>
     <button id="activity">Activité</button>
@@ -26,7 +26,7 @@
 <button id="store" aria-label="Magasin" title="Magasin"><i data-lucide="shopping-bag"></i></button>
 <button id="downloads" aria-label="Téléchargements" title="Téléchargements"><i data-lucide="download"></i></button>
 <button id="chat" data-link="chat" aria-label="Amis et chat" title="Amis et chat"><i data-lucide="messages-square"></i></button>
-<button id="clientUpdate" hidden aria-label="Mettre à jour Alt Steam"><i data-lucide="circle-arrow-up"></i></button>
+<button id="clientUpdate" hidden aria-label="Mettre à jour Umbra"><i data-lucide="circle-arrow-up"></i></button>
 </nav>
 <button id="settings" title="Paramètres" aria-label="Paramètres" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
 <button id="refresh" title="Actualiser la bibliothèque" aria-label="Actualiser la bibliothèque"><i data-lucide="refresh-cw"></i></button>
@@ -40,7 +40,7 @@
 <article>
 <div id="scanStatus" role="status" hidden>Chargement de la bibliothèque…</div>
 <div id="welcome" hidden>
-  <img src="neon-32.png" alt="">
+  <img src="neon-256.png" alt="">
   <h3>Retrouve tes jeux</h3>
   <div id="accountHint" role="status">Connecte-toi sur la page officielle de Steam pour afficher tes jeux sur ce PC.</div>
   <button id="connect"><i class="platformIcon steam"></i>Se connecter à Steam</button>
@@ -58,7 +58,7 @@
 <details id="platform"><summary><i data-lucide="layers"></i><span>Plateformes</span><i data-lucide="chevron-down"></i></summary><div id="platformList"></div></details>
 <details id="friends" hidden><summary><i data-lucide="users"></i><span>Amis</span><i data-lucide="chevron-down"></i></summary>
 <div id="profiles"></div></details>
-<button id="clearFriend" aria-label="Retirer le filtre ami" title="Retirer le filtre ami" hidden><span hidden></span><i data-lucide="x"></i></button>
+<button id="clearFriend" aria-label="Retirer le filtre ami" title="Retirer le filtre ami" hidden><i data-lucide="x"></i></button>
 <details id="order"><summary><i data-lucide="arrow-down-wide-narrow"></i><span>Activité récente</span><i data-lucide="chevron-down"></i></summary>
 <div>
 <button data-sort="played" class="active">Activité récente</button>

@@ -2,7 +2,8 @@ $ErrorActionPreference = 'Stop'
 $stage = [IO.Path]::GetFullPath($env:ALT_STAGE)
 $root = [IO.Path]::GetDirectoryName($stage)
 if ([IO.Path]::GetFileName($stage) -cnotmatch '^\.alt-update-[a-zA-Z0-9]{6}$') { throw 'Invalid staging path' }
-$exe = [IO.Path]::Combine($root, 'Alt Steam.exe')
+$product = if ($env:ALT_EXE -ceq 'Umbra.exe') { 'Umbra' } else { 'Alt Steam' }
+$exe = [IO.Path]::Combine($root, $product + '.exe')
 $parent = Get-Process -Id ([int]$env:ALT_PARENT)
 if ($parent.Path -ne $exe) { throw 'Invalid launcher' }
 $archive = [IO.Path]::Combine($stage, 'update.zip')
@@ -17,15 +18,15 @@ try {
     $total = 0L
     foreach ($entry in $zip.Entries) {
         $total += $entry.Length
-        if ($total -gt 1GB -or $entry.FullName -cnotmatch '^Alt Steam/(?:[a-zA-Z0-9_@-][a-zA-Z0-9_@. -]*/)*[a-zA-Z0-9_@. -]*$' -or
+        if ($total -gt 1GB -or $entry.FullName -cnotmatch ('^' + $product + '/(?:[a-zA-Z0-9_@-][a-zA-Z0-9_@. -]*/)*[a-zA-Z0-9_@. -]*$') -or
             $entry.FullName -match '(^|/)\.{1,2}(/|$)') { throw 'Invalid archive' }
     }
 } finally { $zip.Dispose() }
 [IO.Compression.ZipFile]::ExtractToDirectory($archive, $stage)
-$source = [IO.Path]::Combine($stage, 'Alt Steam')
+$source = [IO.Path]::Combine($stage, $product)
 $metadata = Get-Content -Raw -LiteralPath ([IO.Path]::Combine($source, 'resources/app/package.json')) | ConvertFrom-Json
 if ($metadata.name -cne 'alt-steam' -or $metadata.version -cne $env:ALT_VERSION -or
-    ![IO.File]::Exists([IO.Path]::Combine($source, 'Alt Steam.exe'))) { throw 'Wrong version' }
+    ![IO.File]::Exists([IO.Path]::Combine($source, $product + '.exe'))) { throw 'Wrong version' }
 
 # Only replace packaged files. Keep unrelated files and the Windows profile intact.
 $files = Get-ChildItem -LiteralPath $source -Recurse -File

@@ -25,7 +25,11 @@ try{
     app.setPath('userData',dir)
   `
   fs.writeFileSync(path.join(target,'index.js'),init+`
-    app.whenReady().then(()=>{fs.writeFileSync(path.join(dir,'done'),app.getVersion());app.quit()})
+    app.whenReady().then(()=>{
+      const win=new (require('electron').BrowserWindow)({width:320,height:180})
+      win.setTitle('Umbra • Test de mise à jour')
+      setTimeout(()=>{fs.writeFileSync(path.join(dir,'done'),app.getVersion());app.quit()},1500)
+    })
   `)
   execFileSync('tar.exe',['-a','-cf',path.join(dir,'next.zip'),'-C',path.dirname(updated),'Alt Steam'],{windowsHide:true})
   fs.writeFileSync(path.join(app,'index.js'),init+`
@@ -43,6 +47,7 @@ try{
   const done=path.join(dir,'done')
   for(let i=0;i<150&&!fs.existsSync(done);i++)await wait(100)
   assert.equal(fs.readFileSync(done,'utf8'),'9.0.0')
+  assert.equal(fs.readdirSync(root).some(name=>name.startsWith('.alt-update-')),false)
   console.log('Portable Windows mis à jour et redémarré')
 }finally{
   if(fs.existsSync(path.join(dir,'error')))console.error(fs.readFileSync(path.join(dir,'error'),'utf8'))

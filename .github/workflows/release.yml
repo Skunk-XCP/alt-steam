@@ -1,4 +1,4 @@
-name: Publier Alt Steam
+name: Publier Umbra
 on:
   workflow_dispatch:
   push:
@@ -46,6 +46,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           file="Alt-Steam-${GITHUB_REF_NAME#v}-Windows-x64.zip"
+          umbra="Umbra-${GITHUB_REF_NAME#v}-Windows-x64.zip"
+          unzip -tq "$umbra"
           unzip -tq "$file"
-          sha256sum "$file" > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" "$file" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Alt Steam $GITHUB_REF_NAME" --notes "Windows 64 bits. Télécharge le ZIP Alt-Steam, extrais tout le dossier et lance Alt Steam.exe. Steam doit être installé. Application indépendante, non signée."
+          sha256sum "$umbra" "$file" > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" "$umbra" "$file" SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag --title "Umbra $GITHUB_REF_NAME" --notes "Windows 64 bits. Pour une nouvelle installation, télécharge le ZIP Umbra, extrais-le et lance Umbra.exe. Depuis Alt Steam, utilise la mise à jour intégrée. Le ZIP Alt-Steam conserve les raccourcis existants. Application indépendante, non signée."

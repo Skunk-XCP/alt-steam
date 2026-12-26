@@ -28,7 +28,7 @@
     }
   }
   const dialog=$('#appearance'),pad=$('#spectrum'),hue=$('#hue'),hex=$('#hex')
-  action('version').then(v=>$('#version').textContent='Alt Steam '+v)
+  action('version').then(v=>$('#version').textContent='Umbra '+v)
   const check=$('#checkUpdate'),status=$('#updateStatus')
   const button=$('#clientUpdate')
   let available,portable=false,busy=false
@@ -46,8 +46,8 @@
       check.onclick=onCheck
       button.hidden=!available||!portable
       if(available){
-        label('Installer Alt Steam '+available+' et redémarrer le client')
-        status.textContent='Alt Steam '+available+' disponible.'+(portable?' Le client redémarrera après installation.':'')
+        label('Installer Umbra '+available+' et redémarrer le client')
+        status.textContent='Umbra '+available+' disponible.'+(portable?' Le client redémarrera après installation.':'')
         check.textContent=portable?'Mettre à jour':'Voir sur GitHub ↗'
       }else{
         check.textContent='Vérifier les mises à jour'
@@ -68,8 +68,8 @@
     catch{
       busy=button.disabled=check.disabled=false
       button.replaceChildren(lucide.createElement(lucide.CircleArrowUp))
-      label('Réessayer la mise à jour vers Alt Steam '+available)
-      status.textContent='Échec de la mise à jour. Vérifie ta connexion et les droits du dossier Alt Steam.'
+      label('Réessayer la mise à jour vers Umbra '+available)
+      status.textContent='Échec de la mise à jour. Vérifie ta connexion et les droits du dossier Umbra.'
       toast(status.textContent)
       check.textContent='Voir sur GitHub ↗'
       check.onclick=()=>action('releases')
@@ -258,9 +258,9 @@
     message.textContent=''
     summary(key)
     $('#accountInstructions').textContent={
-      gog:'Connecte-toi dans GOG GALAXY et laisse ta bibliothèque se synchroniser. Au retour, Alt Steam relira les licences locales GOG.',
-      epic:'Ouvre ta bibliothèque dans Epic Games. Alt Steam lit le dernier cache de jeux synchronisé par le nouveau lanceur et les installations classiques.',
-      ubisoft:'Connecte-toi dans Ubisoft Connect et ouvre ta bibliothèque. Au retour, Alt Steam relira le cache local, y compris les titres non installés disponibles.',
+      gog:'Connecte-toi dans GOG GALAXY et laisse ta bibliothèque se synchroniser. Au retour, Umbra relira les licences locales GOG.',
+      epic:'Ouvre ta bibliothèque dans Epic Games. Umbra lit le dernier cache de jeux synchronisé par le nouveau lanceur et les installations classiques.',
+      ubisoft:'Connecte-toi dans Ubisoft Connect et ouvre ta bibliothèque. Au retour, Umbra relira le cache local, y compris les titres non installés disponibles.',
       battle:'Connexion sur le site Battle.net. Les jeux listés sur ton compte seront actualisés au démarrage. Certains titres peuvent manquer.',
       ea:'Affiche la bibliothèque EA sans réduire la fenêtre. La lecture utilise les libellés accessibles ou la reconnaissance locale du texte au centre de la fenêtre. Coche les jeux à conserver.'
     }[key]

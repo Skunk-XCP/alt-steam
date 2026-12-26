@@ -32,7 +32,7 @@ window.addEventListener('DOMContentLoaded',()=>{
   const maximize=button('maximize','Agrandir',
     '<rect x="3" y="3" width="14" height="14" rx="3.5"/>'+
     '<g><rect x="2" y="6" width="12" height="12" rx="3"/><path d="M6 3.5Q6.8 2 9 2h6q3 0 3 3v6q0 2.2-1.5 3"/></g>')
-  button('close',launcher?'Masquer Alt Steam':'Fermer','<path d="M4 4l12 12M16 4 4 16"/>')
+  button('close',launcher?'Masquer Umbra':'Fermer','<path d="M4 4l12 12M16 4 4 16"/>')
   ipcRenderer.on('window-maximized',(_,active)=>{
     maximize.classList.toggle('restore',active)
     maximize.title=active?'Restaurer':'Agrandir'
