@@ -10,11 +10,6 @@
   }
   setCompactNav(localStorage.compactNav==='1')
   let previewTimer
-  function updateCompactHelp(){
-    $('#compactHelp').textContent=compact.checked
-      ?'Magasin, Bibliothèque et Nouveautés sont sous le logo Alt Steam.'
-      :'Magasin, Bibliothèque et Nouveautés sont dans la barre du haut.'
-  }
   function endMenuPreview(){
     clearTimeout(previewTimer)
     communityOpen(false)
@@ -22,7 +17,6 @@
   compact.onchange=()=>{
     localStorage.compactNav=compact.checked?'1':'0'
     setCompactNav(compact.checked)
-    updateCompactHelp()
     endMenuPreview()
     if(compact.checked){
       communityOpen(true)
@@ -340,6 +334,7 @@
     const row=document.createElement('label')
     const input=document.createElement('input')
     input.type='checkbox'
+    input.setAttribute('role','switch')
     input.value=key
     input.onchange=()=>{
       localStorage['hide-'+key]=input.checked?'0':'1'
@@ -359,7 +354,6 @@
   $('#settings').onclick=()=>{
     compact.checked=localStorage.compactNav==='1'
     friendFilter.checked=localStorage.hideFriendFilter!=='1'
-    updateCompactHelp()
     settingsPage('main')
     for(const input of toggles)input.checked=localStorage['hide-'+input.value]!=='1'
     action('shop','pause')

@@ -32,11 +32,26 @@ body:has(#appearance[open]) :is(button,summary,label){transition:none}
 #appearance #customTheme{margin-top:14px;border:1px solid var(--alt-rim)}
 #appearance .settingSwitch{margin-top:6px;cursor:pointer}
 #appearance .settingSwitch:hover{box-shadow:var(--alt-glow)}
-.settingHint{font-size:12px;color:var(--muted);line-height:1.45;margin:7px 10px}
-.settingSwitch input{appearance:none;flex:none;width:36px;height:20px;border-radius:20px;background:#414056;cursor:pointer;margin:0 0 0 auto;padding:3px}
-.settingSwitch input::before{content:"";display:block;width:14px;height:14px;border-radius:50%;background:white}
-.settingSwitch input:checked{background:var(--neon-action,#732ada);box-shadow:0 0 9px var(--alt-rim)}
-.settingSwitch input:checked::before{transform:translateX(16px)}
+#appearance input[role=switch]{
+  --size:22px;appearance:none;flex:none;cursor:pointer;margin:0 0 0 auto;
+  width:calc(2 * var(--size) - 2px);height:var(--size);padding:3px;border-radius:20px;
+  background:#27273c;border:1px solid #65657e;box-shadow:inset 0 2px 4px #0005;
+  transition:box-shadow .18s,border-color .18s
+}
+#appearance input[role=switch]::before{
+  content:"";display:block;height:100%;aspect-ratio:1;border-radius:50%;background:#c9cadd;
+  box-shadow:0 1px 3px #0007;transition:transform .2s cubic-bezier(.2,.8,.25,1),background .18s
+}
+#appearance input[role=switch]:checked{
+  background:linear-gradient(115deg,var(--neon-action,#732ada),var(--alt-violet));
+  border-color:var(--alt-light);box-shadow:0 0 11px rgb(from var(--alt-violet) r g b/.42)
+}
+#appearance input[role=switch]:checked::before{
+  transform:translateX(calc(var(--size) - 2px));background:white;box-shadow:0 0 0 1px #0003,0 1px 5px #0006
+}
+#appearance label:hover input[role=switch]{border-color:var(--alt-light);box-shadow:var(--alt-halo)}
+#appearance input[role=switch]:focus-visible{outline:2px solid var(--alt-light);outline-offset:3px}
+#appearance #integrations input[role=switch]{--size:18px;padding:2px}
 #appearance button{font-weight:500;gap:7px;color:#deddea}
 #appearance button:enabled:is(:hover,:focus-visible){color:white;box-shadow:var(--alt-glow)}
 #appearance :focus-visible{outline:2px solid var(--alt-light);outline-offset:3px}
@@ -58,7 +73,14 @@ body:has(#appearance[open]) :is(button,summary,label){transition:none}
 #hex[aria-invalid]{border-color:#ff657d}
 #resetColor{margin-left:auto;font-size:13px}
 #resetColor svg{width:15px}
-#appearance{max-height:calc(100vh - 92px);overflow:auto;scrollbar-width:thin}
+#appearance{max-height:calc(100vh - 92px);overflow:auto}
+#appearance:has(#generalSettings:not([hidden])){scroll-padding-block:16px}
+:is(#appearance,#eaChoices)::-webkit-scrollbar{width:12px}
+:is(#appearance,#eaChoices)::-webkit-scrollbar-track{margin-block:16px}
+:is(#appearance,#eaChoices)::-webkit-scrollbar-thumb{
+  border:4px solid transparent;border-radius:20px;background:linear-gradient(var(--alt-light),var(--alt-violet)) padding-box
+}
+:is(#appearance,#eaChoices)::-webkit-scrollbar-thumb:hover{border-width:3px;background:var(--alt-light) padding-box}
 #updates{margin-top:16px;border-top:1px solid #ffffff15;padding-top:12px;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
 #appearance #checkUpdate{padding:7px;color:var(--accent)}
 #updateStatus{font-size:13px;color:#deddea}
@@ -67,7 +89,6 @@ body:has(#appearance[open]) :is(button,summary,label){transition:none}
 #integrations legend{padding-right:10px;color:var(--muted);font-size:12px}
 #integrations label{background:none;border:0;padding:5px 2px;color:#e3e7ff;cursor:pointer;font-size:13px}
 #integrations label:hover{color:var(--accent)}
-#integrations input{margin-left:auto;flex:none;accent-color:var(--accent);cursor:pointer}
 #integrations .service{display:flex;align-items:center}
 #integrations .service label{flex:1}
 #appearance .service button{color:var(--accent);font-size:12px;padding:7px;margin-left:10px}
@@ -77,7 +98,7 @@ body:has(#appearance[open]) :is(button,summary,label){transition:none}
 #appearance :is(#clientLogin,#saveEA){background:var(--neon-panel,#382d57);border:1px solid var(--alt-rim)}
 #accountPanel #accountMessage{color:var(--neon-text,#e3cdff)}
 #accountPanel button:disabled{opacity:.55}
-#eaChoices{max-height:175px;overflow:auto;scrollbar-width:thin;margin-top:12px}
+#eaChoices{max-height:175px;overflow:auto;margin-top:12px}
 #eaChoices label{font-size:13px;background:transparent;border:none;padding:6px;color:white;overflow-wrap:anywhere}
 #eaChoices input{flex:none;accent-color:var(--accent)}
 #eaManual{display:flex;gap:6px;margin-top:10px}

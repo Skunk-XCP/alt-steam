@@ -18,6 +18,11 @@ module.exports=async function checkTheme(win){
   const original=await run("getComputedStyle($('#play')).backgroundImage")
   await run("$('#settings').click()")
   await capture('settings')
+  if(process.argv.includes('--preview')){
+    const short=await wc.insertCSS('#appearance{max-height:440px!important}')
+    await capture('settings-scroll')
+    await wc.removeInsertedCSS(short)
+  }
   assert.ok(await run("$('#customPalette').hidden && $('#openThemes').offsetWidth>0 && !$('#compactNav').checked"))
   await run("$('#openThemes').click()")
   await capture('themes')
