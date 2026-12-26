@@ -14,6 +14,8 @@ Le programme est distribué sans signature numérique. Git et Node.js ne sont pa
 
 La version portable Windows vérifie les versions stables sur GitHub au démarrage puis toutes les quatre heures, sans transmettre ta bibliothèque. Quand une mise à jour est disponible, une flèche vers le haut dans un cercle apparaît après **Amis et chat**. Enregistre tes brouillons avant de cliquer. Alt Steam télécharge le ZIP, vérifie sa taille et son empreinte SHA-256, puis redémarre au même emplacement. Les préférences restent dans ton profil Windows.
 
+La fenêtre **Redémarrage d’Alt Steam** indique l’avancement de l’installation jusqu’à la réouverture du client. Elle est gérée par la version déjà installée. Les versions 1.0.5 et antérieures ne l’affichent donc pas lors de leur mise à jour.
+
 Le dossier doit être accessible en écriture et Windows PowerShell doit être disponible. Pour vérifier manuellement, ouvre les paramètres. Si tu utilises une ancienne version sans mise à jour intégrée ou si l’installation échoue, télécharge le dernier ZIP sur GitHub et extrais-le dans un nouveau dossier. En développement, la vérification manuelle ouvre la page des versions sans modifier le projet.
 
 ## Développement

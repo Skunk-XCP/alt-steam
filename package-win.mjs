@@ -27,9 +27,9 @@ try{
     'social.html','social.js','social-view.js','friends.js','ea-visible.ps1','ea-visible.js',
     'window-controls.js','window-controls.css',
     'platforms.js','accounts.js','storefronts.js',...['steam','ubisoft','battledotnet','ea','gogdotcom','epicgames'].map(name=>'node_modules/simple-icons/icons/'+name+'.svg'),
-    'index.js','preload.js','catalog.js','library.js','chat.js','store.js','steam-online.js','theme-views.js','updates.js','install-update.ps1',
+    'index.js','preload.js','catalog.js','library.js','chat.js','store.js','steam-online.js','theme-views.js','updates.js','install-update.ps1','restart.xaml',
     'index.html','ui.js','style.css','settings.css','settings.js','palette.js','glow.css',
-    'chat.html','chat.css','chat-layout.js','window-size.js','neon-32.png','alt-steam-neon.ico','check-chat.js','check-theme.js',
+    'chat.html','chat.css','chat-layout.js','window-size.js','neon-32.png','neon-256.png','alt-steam-neon.ico','check-chat.js','check-theme.js',
     'node_modules/lucide/dist/umd/lucide.min.js','node_modules/lucide/LICENSE',
     'node_modules/@node-steam/vdf/package.json','node_modules/@node-steam/vdf/lib/index.js',
     'node_modules/@node-steam/vdf/license'

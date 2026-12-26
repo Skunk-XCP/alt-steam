@@ -37,6 +37,23 @@ async function check(){
   execFileSync('tar.exe',['-a','-cf',zip,'-C',temp,'Alt Steam/Alt Steam.exe','Alt Steam/resources'],{windowsHide:true})
   const digest='sha256:'+createHash('sha256').update(fs.readFileSync(zip)).digest('hex')
   // Seule la copie temporaire remplace le téléchargement GitHub par le ZIP local.
+  const helper=path.join(dir,'install-update.ps1')
+  const observed=path.join(temp,'notice')
+  fs.writeFileSync(helper,fs.readFileSync(helper,'utf8')
+    .replace('$state.Visible = $true',`
+        $logo = $window.FindName('Logo').Source
+        $state.Visible = $logo.PixelWidth -eq 256 -and $logo.PixelHeight -eq 256
+        $frame = [Windows.Media.Imaging.RenderTargetBitmap]::new(380,128,96,96,[Windows.Media.PixelFormats]::Pbgra32)
+        $frame.Render($window.Content)
+        $encoder = [Windows.Media.Imaging.PngBitmapEncoder]::new()
+        $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($frame))
+        $file = [IO.File]::Create([IO.Path]::Combine($folder,'restart-preview.png'))
+        try { $encoder.Save($file) } finally { $file.Dispose() }
+    `)
+    .replace('try { Show-RestartNotice } catch {}',`try { Show-RestartNotice } catch {}
+    if ($notice.Visible) { [IO.File]::WriteAllText([IO.Path]::Combine($root,'..','notice'),'shown') }`)
+    .replace('$ui.Dispose()',`[IO.File]::AppendAllText([IO.Path]::Combine($root,'..','notice'),'-closed')
+        $ui.Dispose()`))
   fs.appendFileSync(path.join(dir,'updates.js'),'\nmodule.exports.prepare=prepare\n')
   fs.writeFileSync(main,prefix+source.replace(start,start+`
     if(process.argv.includes('--update-failed'))return app.exit(1)
@@ -55,6 +72,8 @@ async function check(){
   console.log(status)
   assert.deepEqual(status,{visible:true,minimized:false,version,updated:true})
   assert.ok(!fs.existsSync(stage),'Nettoyage incomplet')
+  assert.equal(fs.readFileSync(observed,'utf8'),'shown-closed')
+  fs.copyFileSync(path.join(dir,'restart-preview.png'),path.join(path.dirname(archive),'restart-preview.png'))
   await wait(2400)
   fs.rmSync(temp,{recursive:true,force:true,maxRetries:5})
 }

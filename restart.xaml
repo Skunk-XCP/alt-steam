@@ -1,0 +1,44 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        Title="Redémarrage d’Alt Steam" Width="380" Height="128"
+        WindowStyle="None" ResizeMode="NoResize" AllowsTransparency="True"
+        Background="Transparent" WindowStartupLocation="Manual" ShowActivated="False"
+        FontFamily="Segoe UI" UseLayoutRounding="True">
+  <Border CornerRadius="16" BorderBrush="#7951BC" BorderThickness="1" Padding="24,22">
+    <Border.Background>
+      <LinearGradientBrush EndPoint="1,0.6">
+        <GradientStop Color="#261942" Offset="0"/>
+        <GradientStop Color="#100F20" Offset="1"/>
+      </LinearGradientBrush>
+    </Border.Background>
+    <StackPanel>
+      <DockPanel>
+        <Image Name="Logo" Width="42" Height="42" Margin="0,0,16,0"
+               RenderOptions.BitmapScalingMode="HighQuality"/>
+        <StackPanel>
+          <TextBlock Text="Redémarrage d’Alt Steam" Foreground="White" FontSize="19" FontWeight="SemiBold"/>
+          <TextBlock Name="Status" Foreground="#CBBFE1" FontSize="13" Margin="0,4,0,0"/>
+        </StackPanel>
+      </DockPanel>
+      <Canvas Height="4" Margin="0,22,0,0" Background="#33294B" ClipToBounds="True">
+        <Rectangle Width="138" Height="4">
+          <Rectangle.Fill>
+            <LinearGradientBrush EndPoint="1,0">
+              <GradientStop Color="#009740FF" Offset="0"/>
+              <GradientStop Color="#BF88FF" Offset="0.5"/>
+              <GradientStop Color="#009740FF" Offset="1"/>
+            </LinearGradientBrush>
+          </Rectangle.Fill>
+          <Rectangle.Triggers>
+            <EventTrigger RoutedEvent="Loaded">
+              <BeginStoryboard>
+                <Storyboard RepeatBehavior="Forever">
+                  <DoubleAnimation Storyboard.TargetProperty="(Canvas.Left)" From="-138" To="330" Duration="0:0:1.4"/>
+                </Storyboard>
+              </BeginStoryboard>
+            </EventTrigger>
+          </Rectangle.Triggers>
+        </Rectangle>
+      </Canvas>
+    </StackPanel>
+  </Border>
+</Window>
