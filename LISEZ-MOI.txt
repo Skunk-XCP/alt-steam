@@ -3,10 +3,13 @@ ALT STEAM   ·   Windows 64 bits
 Launcher indépendant pour Steam. Projet non officiel, sans affiliation avec Valve.
 Cette version de test ne possède pas de signature numérique.
 
-1. Installe Steam et connecte-toi à ton compte dans le client officiel.
+1. Pour jouer, installe Steam et connecte-toi dans le client officiel.
 2. Extrais tout le ZIP dans un dossier de ton choix.
 3. Lance Alt Steam.exe depuis le dossier extrait. Garde les autres fichiers à côté.
-4. Si nécessaire, sélectionne le dossier principal de Steam contenant steamapps.
+4. Clique sur Se connecter à Steam dans la bibliothèque ou les paramètres.
+   La session de bibliothèque reste sur ce PC, indépendamment du chat et du magasin.
+   Pour l’effacer, utilise Paramètres → Déconnecter la bibliothèque.
+   Tu peux aussi choisir le dossier principal de Steam contenant steamapps.
    Le bouton Actualiser permet de relancer la détection.
 
 Alt Steam détecte aussi les jeux du cache Ubisoft Connect et certaines installations

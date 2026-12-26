@@ -32,10 +32,11 @@ function styleActivity(wc,url){
   if(url.origin==='https://steamcommunity.com'&&/^\/(?:my|(?:id|profiles)\/[^/]+)\/home\/?$/i.test(url.pathname))
     return wc.insertCSS(statusStyle,{cssOrigin:'user'})
 }
-const pages=new Map([['open',shop],['news',news],['activity',activity],['profile',profile]])
+const online=require('./steam-online')
+const pages=new Map([['connect',online.login],['open',shop],['news',news],['activity',activity],['profile',profile]])
 const allowed=new Set(['https://store.steampowered.com','https://login.steampowered.com','https://checkout.steampowered.com','https://steamcommunity.com','https://help.steampowered.com'])
 
-module.exports=function attachStore(win){
+module.exports=function attachStore(win,onConnected){
   let view,home,paused=false,ready=false
   function resize(){
     if(!view)return
@@ -67,7 +68,7 @@ module.exports=function attachStore(win){
     if(!view){
       if(!pages.has(command))return
       const community=home===activity||home===profile
-      const partition=community?'persist:steamchat':'alt-store'
+      const partition=home===online.login?online.partition:community?'persist:steamchat':'alt-store'
       view=new WebContentsView({webPreferences:{partition,sandbox:true,contextIsolation:true,nodeIntegration:false}})
       view.setBackgroundColor('#0c1020')
       ready=false
@@ -75,6 +76,14 @@ module.exports=function attachStore(win){
       win.contentView.addChildView(view)
       resize()
       const wc=view.webContents
+      if(home===online.login)wc.on('did-finish-load',()=>{
+        if(view?.webContents!==wc)return
+        const url=new URL(wc.getURL())
+        if(url.origin==='https://store.steampowered.com'&&/^\/(?:account\/?)?$/.test(url.pathname)){
+          close()
+          onConnected()
+        }
+      })
       const isStore=url=>url.origin==='https://store.steampowered.com' &&
         /^\/(?:$|(?:news|app|bundle|sub|search|category|genre|specials|wishlist|explore|sale)(?:\/|$))/.test(url.pathname)
       require('./theme-views').attach(wc,isStore)

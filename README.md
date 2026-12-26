@@ -4,7 +4,7 @@ Launcher indépendant pour Steam sous Windows 64 bits. Projet non officiel, sans
 
 ## Télécharger et jouer
 
-1. Installe Steam et connecte-toi au client officiel.
+1. Pour installer et lancer les jeux Steam, installe Steam et connecte-toi au client officiel.
 2. Ouvre la [dernière version](https://github.com/Skunk-XCP/alt-steam/releases/latest) et télécharge **Alt-Steam-…-Windows-x64.zip** dans la section Assets.
 3. Extrais tout le ZIP et lance **Alt Steam.exe**. Garde les autres fichiers à côté de l’exécutable.
 
@@ -33,6 +33,10 @@ git push origin main --follow-tags
 Le tag créé par npm déclenche la compilation et la publication du ZIP sur GitHub Releases. Un simple push sans nouveau tag met uniquement le code à jour. Pour relancer manuellement une publication manquante, sélectionner le tag concerné dans le workflow « Publier Alt Steam ».
 
 ## Fonctionnement
+
+Sur un nouveau PC, choisis **Se connecter à Steam** dans la bibliothèque ou dans les paramètres. Utilise la page officielle de Steam. Alt Steam complète la liste locale avec les jeux du compte au démarrage et à chaque actualisation. Steam reçoit les demandes de fiches et de jaquettes. Les titres sans fiche accessible peuvent manquer. Le temps de jeu et les amis proviennent toujours des fichiers locaux.
+
+La session web de bibliothèque reste sur le PC, séparément du magasin et du chat. Utilise **Paramètres → Déconnecter la bibliothèque** sur un PC partagé. Cela efface cette session et laisse les jeux détectés localement. Pour indiquer une installation non détectée, utilise **Choisir le dossier Steam**.
 
 Le dossier Steam par défaut est celui de Program Files (x86). Pour un autre emplacement, définir la variable STEAM_PATH avant de lancer Alt Steam. La lecture des manifestes locaux inclut les applications et les jeux installés, tous comptes confondus. Les favoris sont propres à Alt Steam. Les jaquettes absentes du cache sont remplacées par le titre.
 

@@ -1,4 +1,15 @@
 @import url("glow.css");
+#scanStatus{text-align:center;color:var(--accent);padding:24px}
+#welcome{margin:clamp(24px,8vh,92px) auto 34px;width:min(480px,90%);padding:36px 44px 24px;text-align:center;border-radius:22px;border:1px solid var(--alt-rim);background:radial-gradient(ellipse at top,rgb(from var(--alt-violet) r g b/.22),transparent 75%),#ffffff03}
+#welcome img{filter:drop-shadow(0 0 12px var(--alt-violet))}
+#welcome h3{margin:14px 0 8px;font-size:24px;letter-spacing:-.6px}
+#accountHint{color:var(--muted);line-height:1.55;margin-bottom:22px}
+#welcome button{margin:6px auto}
+#connect{background:var(--accent);color:#090918;font-weight:650;padding:13px 22px}
+#connect:hover,#connect:focus-visible{box-shadow:var(--alt-glow)}
+#connect i{background-color:currentColor}
+#steamOptions{margin-top:12px;border-top:1px solid #ffffff15;padding-top:8px}
+#steamOptions button{width:100%;color:var(--accent);padding:6px}
 *{box-sizing:border-box}
 :root{color-scheme:dark;--accent:var(--neon-soft,#aa92ff);--muted:#a3a6b0}
 body{margin:0;background:var(--alt-night);color:#f6f6f7;font:14px 'Segoe UI',sans-serif;display:flex;height:100vh;user-select:none}

@@ -150,6 +150,15 @@
     dialog.close()
     action('shop','resume')
   }
+  $('#accountLogin').onclick=()=>{closePicker();$('#connect').click()}
+  $('#chooseFolder').onclick=()=>{closePicker();$('#folder').click()}
+  $('#disconnect').onclick=async()=>{
+    closePicker()
+    $('#library').click()
+    await action('disconnect')
+    await refresh()
+    toast('Bibliothèque Steam déconnectée')
+  }
   $('#cancelColor').onclick=$('#discard').onclick=closePicker
   dialog.oncancel=e=>{e.preventDefault();closePicker()}
   $('#saveColor').onclick=()=>{

@@ -1,6 +1,6 @@
 const {contextBridge,ipcRenderer}=require('electron')
 const launcher=location.pathname.endsWith('/index.html')
-if(launcher)contextBridge.exposeInMainWorld('alt',{action:(name,id)=>ipcRenderer.invoke('action',name,id)})
+if(launcher)contextBridge.exposeInMainWorld('alt',{onConnected:fn=>ipcRenderer.on('steam-connected',()=>fn()),action:(name,id)=>ipcRenderer.invoke('action',name,id)})
 
 window.addEventListener('DOMContentLoaded',()=>{
   const controls=document.createElement('div')

@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s)
 const action=window.alt.action
 let games=[], visible=[], current, page='library', sort='played', timer
-let friendId=null
+let friendId=null,hasSteam=false,syncState='off'
 const platformNames={steam:'Steam',ubisoft:'Ubisoft Connect',battle:'Battle.net',ea:'EA app'}
 let platform='',source,allGames=[]
 function mark(key){
@@ -58,9 +58,10 @@ function chooseSource(game){
     }
     return btn
   }))
-  $('#details').hidden=source.platform!=='steam'
-  $('#play').replaceChildren(lucide.createElement(source.installed?lucide.Play:lucide.Download),source.installed?'Jouer':'Installer')
-  $('#play').title=(source.installed?'Lancer dans ':'Vérifier l’accès et installer dans ')+platformNames[source.platform]
+  const needsSteam=source.platform==='steam'&&!hasSteam
+  $('#details').hidden=source.platform!=='steam'||needsSteam
+  $('#play').replaceChildren(lucide.createElement(source.installed?lucide.Play:lucide.Download),needsSteam?'Installer Steam':source.installed?'Jouer':'Installer')
+  $('#play').title=needsSteam?'Télécharger le client officiel Steam':(source.installed?'Lancer dans ':'Vérifier l’accès et installer dans ')+platformNames[source.platform]
 }
 const profiles=new Map()
 function filterFriend(id){
@@ -103,6 +104,7 @@ function toast(message){
 }
 function launch(kind){
   const play=kind==='play'
+  if(play&&source.platform==='steam'&&!hasSteam)return action('getSteam')
   const name=play?platformNames[source.platform]:'Steam'
   action(kind,play?{game:current.id,platform:source.platform}:current?.id).then(()=>{
     if(play)toast('Demande envoyée à '+name)
@@ -191,11 +193,34 @@ function render(){
   $('h2').textContent=query?'Résultats':onlyStars?'Favoris':page==='installed'?'Installés':'Bibliothèque'
   $('b').textContent=visible.length
   $('#grid').replaceChildren(...visible.map(g=>tile(g)))
-  $('#empty').textContent=visible.length?'':friendId?'Aucun jeu en commun dans cette sélection.':query?'Aucun résultat':onlyStars?'Utilise l’étoile d’un jeu pour l’ajouter aux favoris.':platform?'Aucun jeu installé sur '+platformNames[platform]+'.':'Aucune installation détectée. Vérifie le chemin de Steam.'
+  const welcome=page==='library'&&!query&&!platform&&!friendId&&!games.some(g=>g.sources.some(s=>s.platform==='steam'))
+  $('#welcome').hidden=!welcome
+  $('#empty').textContent=welcome||visible.length?'':friendId?'Aucun jeu en commun dans cette sélection.':query?'Aucun résultat':onlyStars?'Utilise l’étoile d’un jeu pour l’ajouter aux favoris.':platform?'Aucun jeu installé sur '+platformNames[platform]+'.':'Aucun jeu installé sur ce PC.'
   select(visible.find(g=>g.id===current?.id)||visible[0],false)
 }
+let generation=0
 async function refresh(){
-  const res=await action('scan')
+  const ticket=++generation
+  $('#refresh').disabled=true
+  $('#scanStatus').hidden=!!allGames.length
+  $('#connect').disabled=true
+  let res
+  try{res=await action('scan')}
+  finally{
+    if(ticket===generation){
+      $('#refresh').disabled=false
+      $('#scanStatus').hidden=true
+      $('#connect').disabled=false
+    }
+  }
+  if(ticket!==generation)return
+  hasSteam=res.local
+  syncState=res.sync
+  const warning={empty:'Aucun jeu renvoyé par Steam. Vérifie ton compte ou reconnecte-toi.',partial:'Import incomplet. Actualise la bibliothèque pour réessayer.',error:'Steam est inaccessible. Vérifie ta connexion puis actualise.'}[syncState]
+  $('#accountHint').textContent=warning||'Connecte-toi sur la page officielle de Steam pour afficher tes jeux sur ce PC.'
+  $('#disconnect').hidden=syncState==='off'
+  $('#accountLogin').hidden=syncState==='ok'
+  if(warning)toast(warning)
   allGames=res.games
   applyPlatforms()
   if(res.skipped)toast('Certaines données de bibliothèque sont inaccessibles')
@@ -243,7 +268,18 @@ for(const btn of menu.querySelectorAll('button'))btn.onclick=()=>{
   $('#order summary').focus()
   render()
 }
-$('#refresh').onclick=()=>refresh().then(()=>toast('Bibliothèque actualisée'))
+$('#refresh').onclick=()=>refresh().then(()=>{if(['ok','off'].includes(syncState))toast('Bibliothèque actualisée')})
+$('#folder').onclick=async()=>{
+  if(await action('folder'))await refresh()
+  else toast('Sélectionne le dossier Steam contenant steamapps.')
+}
+window.alt.onConnected(async()=>{
+  $('#library').click()
+  $('#welcome').hidden=true
+  toast('Récupération des jeux Steam…')
+  await refresh()
+  if(syncState==='ok')toast('Bibliothèque Steam synchronisée')
+})
 const community=$('#community'),brand=$('.brand'),panel=$('#communityPanel')
 let menuTimer,pinned=false
 function communityOpen(open){
@@ -290,7 +326,7 @@ refresh().catch(()=>toast('Lecture de la bibliothèque impossible'))
 
 
 let transferTimer
-const webPages=new Map([['store','open'],['news','news'],['activity','activity'],['profile','profile']])
+const webPages=new Map([['connect','connect'],['store','open'],['news','news'],['activity','activity'],['profile','profile']])
 function showPage(name){
   communityOpen(false)
   clearInterval(transferTimer)
@@ -309,7 +345,7 @@ function showPage(name){
   for(const btn of document.querySelectorAll('nav button[id]'))btn.classList.toggle('active',btn.id===page)
 }
 async function shop(command){
-  const loading={activity:'de l’activité',profile:'du profil',news:'des nouveautés',store:'du magasin'}
+  const loading={connect:'de la connexion Steam',activity:'de l’activité',profile:'du profil',news:'des nouveautés',store:'du magasin'}
   $('#storeStatus').textContent='Chargement '+loading[page]+'…'
   try{await action('shop',command)}
   catch{$('#storeStatus').textContent='Page indisponible. Réessaie dans un instant.'}

@@ -30,7 +30,7 @@ function findSteam(){
     try{
       const reg=path.join(process.env.SystemRoot,'System32','reg.exe')
       const output=require('node:child_process').execFileSync(reg,
-        ['query','HKCU\Software\Valve\Steam','/v','SteamPath'],
+        ['query',String.raw`HKCU\Software\Valve\Steam`,'/v','SteamPath'],
         {windowsHide:true,encoding:'utf8',stdio:['ignore','pipe','ignore']})
       paths.push(output.match(/SteamPath\s+REG_SZ\s+(.+)/i)?.[1]?.trim())
     }catch{ /* Steam peut être installé sans clé utilisateur. */ }
@@ -65,7 +65,11 @@ app.whenReady().then(async()=>{
     }
     if(!smoke)return app.quit()
   }
-  let root=findSteam()
+  const fresh=smoke&&process.argv.includes('--check-connection')
+  const online=require('./steam-online')
+  const accountFile=path.join(app.getPath('userData'),'sync-steam')
+  const account=()=>require('electron').session.fromPartition(online.partition)
+  let root=fresh?undefined:findSteam()
   protocol.handle('art',req=>{
     const file = data?.images.get(new URL(req.url).pathname.slice(1))
     return file ? net.fetch(pathToFileURL(file).href) : new Response('',{status:404})
@@ -77,29 +81,49 @@ app.whenReady().then(async()=>{
   require('./window-controls')(main)
   main.webContents.setWindowOpenHandler(()=>({action:'deny'}))
   main.webContents.on('will-navigate',e=>e.preventDefault())
-  const store=require('./store')(main)
-  let installing=false
+  const store=require('./store')(main,()=>{
+    fs.writeFileSync(accountFile,'1')
+    main.webContents.send('steam-connected')
+  })
+  let installing=false,scanGeneration=0
   const updates=require('./updates')
   const portable=app.isPackaged&&process.platform==='win32'&&process.arch==='x64'&&!smoke
   ipcMain.handle('action',async(e,action,id)=>{
     if(e.senderFrame!==main.webContents.mainFrame) throw Error('Accès refusé')
-    if(action==='scan'){
-      if(!root&&!smoke){
+    if(action==='disconnect'){
+      scanGeneration++
+      fs.rmSync(accountFile,{force:true})
+      await account().clearData()
+      return
+    }
+    if(action==='getSteam')return shell.openExternal('https://store.steampowered.com/about/')
+    if(action==='folder'){
+      if(!smoke){
         const {filePaths}=await dialog.showOpenDialog(main,{
           title:'Sélectionne le dossier de Steam qui contient steamapps',properties:['openDirectory']})
         const folder=filePaths[0]
         if(folder&&fs.existsSync(path.join(folder,'steamapps'))){
           root=folder
           fs.writeFileSync(path.join(app.getPath('userData'),'steam-folder.txt'),root)
+          return true
         }
       }
-      const external=platforms.discover().catch(error=>{console.warn('Import des plateformes indisponible',error.code);return null})
-      const result=root?scan(root):{games:[],images:new Map(),skipped:1}
+      return false
+    }
+    if(action==='scan'){
+      const generation=++scanGeneration
+      if(!fresh)root=findSteam()
+      const external=fresh?Promise.resolve([]):platforms.discover().catch(error=>{console.warn('Import des plateformes indisponible',error.code);return null})
+      const result=root?scan(root):{games:[],images:new Map(),skipped:0}
+      let sync='off'
+      if(fs.existsSync(accountFile)){
+        sync=await online.sync(result.games,(url,options)=>account().fetch(url,options)).catch(()=>'error')
+      }
       const items=await external
       if(!items)result.skipped++
       platforms.merge(result.games,items||[])
-      data=result
-      return {games:data.games,skipped:data.skipped}
+      if(generation===scanGeneration)data=result
+      return {games:result.games,skipped:result.skipped,local:!!root,sync}
     }
     if(action==='chat') return openChat()
     if(action==='version')return app.getVersion()
@@ -152,6 +176,31 @@ app.whenReady().then(async()=>{
   await main.loadFile('index.html')
   if(smoke){
     await new Promise(resolve=>setTimeout(resolve,1300))
+    if(fresh){
+      try{
+        const assert=require('node:assert/strict')
+        const wc=main.webContents
+        assert.ok(await wc.executeJavaScript("document.querySelector('#connect').offsetWidth>0"))
+        await wc.executeJavaScript("document.querySelector('#connect').click()")
+        for(let i=0;i<100;i++){
+          const view=main.contentView.children[0]?.webContents
+          if(view&&!view.isLoading()&&view.getURL().startsWith('https://store.steampowered.com/login/')){
+            assert.equal(view.session,account())
+            assert.ok(await view.executeJavaScript("document.querySelector('input[type=password]')!==null"))
+            await wc.executeJavaScript("document.querySelector('#library').click()")
+            assert.equal(await online.sync([],(url,options)=>account().fetch(url,options)),'empty')
+            const games=[]
+            assert.equal(await online.sync(games,async()=>Response.json({rgOwnedApps:[440,570]})),'ok')
+            assert.equal(games.length,2)
+            await wc.executeJavaScript("window.alt.action('disconnect')")
+            console.log('Connexion Steam : écran vide, page officielle et retour vérifiés')
+            return app.exit(0)
+          }
+          await new Promise(resolve=>setTimeout(resolve,200))
+        }
+        throw Error('Connexion inaccessible')
+      }catch(error){console.error(error);return app.exit(1)}
+    }
     if(process.argv.includes('--check-controls')){
       try{
         const assert=require('node:assert/strict')
