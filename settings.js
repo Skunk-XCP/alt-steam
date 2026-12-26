@@ -174,14 +174,15 @@
   function settingsPage(page){
     endMenuPreview()
     dialog.dataset.page=page
-    $('#appearanceTitle').textContent={main:'Paramètres',themes:'Thème',custom:'Personnalisé'}[page]
+    $('#appearanceTitle').textContent=platformNames[page]||{main:'Paramètres',themes:'Thème',custom:'Personnalisé'}[page]
     $('#settingsBack').hidden=page==='main'
     $('#generalSettings').hidden=page!=='main'
     $('#themes').hidden=page!=='themes'
     $('#customPalette').hidden=page!=='custom'
+    $('#accountPanel').hidden=!Object.hasOwn(platformNames,page)
     dialog.scrollTop=0
     if(dialog.open){
-      const target=page==='main'?$('#openThemes'):page==='themes'?$('#presets [aria-pressed=true]')||$('#customTheme'):pad
+      const target=page==='main'?$('#openThemes'):page==='themes'?$('#presets [aria-pressed=true]')||$('#customTheme'):page==='custom'?pad:$('#clientLogin')
       target.focus({preventScroll:true})
     }
   }
@@ -192,7 +193,112 @@
     settingsPage(dialog.dataset.page==='custom'?'themes':'main')
   }
   const toggles=[]
+  const command=(type,titles)=>action('account',{type,titles})
+  const message=$('#accountMessage')
+  const login=$('#clientLogin'),sync=$('#syncLibrary'),forget=$('#forgetBattle')
+  const choices=$('#eaChoices'),manual=$('#eaManual input')
+  function addChoice(title,selected){
+    if(!title)return
+    const existing=[...choices.querySelectorAll('input')].find(input=>input.value===title)
+    if(existing){if(selected)existing.checked=true;return}
+    const label=document.createElement('label'),input=document.createElement('input')
+    input.type='checkbox'
+    input.value=title
+    input.checked=selected
+    label.append(input,title)
+    choices.append(label)
+  }
+  $('#eaManual button').onclick=()=>{
+    addChoice(manual.value.trim(),true)
+    manual.value=''
+    choices.scrollTop=choices.scrollHeight
+  }
+  manual.onkeydown=e=>{if(e.key==='Enter')$('#eaManual button').click()}
+  function summary(key){
+    const count=allGames.filter(g=>g.sources.some(s=>s.platform===key)).length
+    const state=$('#integrations').dataset.battle||'off'
+    const detail={off:'Compte non lié',connected:'Compte synchronisé',offline:'Hors ligne · derniers titres conservés',expired:'Session expirée · reconnecte-toi'}
+    const hidden=localStorage['hide-'+key]==='1'?' · masqués':''
+    $('#accountSummary').textContent=(key==='battle'?detail[state]+' · ':'')+count+' jeu'+(count===1?'':'x')+hidden
+    forget.hidden=key!=='battle'||state==='off'
+    login.textContent=key==='battle'?(state==='connected'?'Ouvrir Battle.net':'Se connecter à Battle.net'):'Ouvrir '+platformNames[key]
+    sync.textContent=key==='ea'?'Lire les titres visibles dans EA app':'Actualiser la bibliothèque'
+  }
+  async function manage(key){
+    message.textContent=''
+    summary(key)
+    $('#accountInstructions').textContent={
+      ubisoft:'Connecte-toi dans Ubisoft Connect et ouvre ta bibliothèque. Au retour, Alt Steam relira le cache local, y compris les titres non installés disponibles.',
+      battle:'Connexion sur le site Battle.net. Les jeux listés sur ton compte seront actualisés au démarrage. Certains titres peuvent manquer.',
+      ea:'Connecte-toi dans EA app et affiche la bibliothèque. Lance la lecture, puis coche les titres à conserver. Tu peux aussi ajouter un titre à la main.'
+    }[key]
+    $('#eaImport').hidden=key!=='ea'
+    settingsPage(key)
+    if(key==='ea'){
+      manual.value=''
+      choices.replaceChildren()
+      for(const name of await command('eaList'))addChoice(name,true)
+    }
+  }
+  let pendingUbi=false
+  async function perform(task){
+    const key=dialog.dataset.page
+    const controls=[...$('#accountPanel').querySelectorAll('button'),$('#settingsBack')]
+    controls.forEach(b=>b.disabled=true)
+    message.textContent='Opération en cours…'
+    try{
+      const result=await task(key)
+      if(dialog.dataset.page===key){
+        summary(key)
+        message.textContent=result
+      }
+    }catch{
+      message.textContent=key==='ea'?'Lecture impossible. Vérifie que la bibliothèque EA app est visible, ou ajoute un titre manuellement.':'Opération impossible. Vérifie ta connexion et réessaie.'
+    }finally{controls.forEach(b=>b.disabled=false)}
+  }
+  login.onclick=()=>perform(async key=>{
+    if(key==='battle'&&$('#integrations').dataset.battle!=='connected'){
+      const count=await command('battle')
+      if(count===null)return 'Fenêtre fermée avant la synchronisation.'
+      await refresh()
+      return count?'Import terminé.':'Aucun titre communiqué par Battle.net.'
+    }
+    const opened=await action('openClient',key)
+    if(opened==='download')return 'Client introuvable. La page officielle de téléchargement est ouverte.'
+    pendingUbi=key==='ubisoft'
+    return 'Client ouvert.'
+  })
+  async function rescan(){
+    pendingUbi=false
+    await refresh()
+    return 'Analyse terminée.'
+  }
+  window.addEventListener('focus',()=>{
+    if(!pendingUbi)return
+    if(dialog.open&&dialog.dataset.page==='ubisoft')perform(rescan)
+    else rescan().catch(()=>toast('Actualisation impossible'))
+  })
+  sync.onclick=()=>perform(async key=>{
+    if(key!=='ea')return rescan()
+    const labels=await command('eaTitles')
+    for(const title of labels)addChoice(title,false)
+    return labels.length?'Vérifie les libellés proposés avant de les enregistrer.':'Aucun titre détecté.'
+  })
+  forget.onclick=()=>perform(async()=>{
+    await command('forgetBattle')
+    await refresh()
+    return 'Session Battle.net effacée de ce PC.'
+  })
+  $('#saveEA').onclick=()=>perform(async()=>{
+    await command('saveEA',[...choices.querySelectorAll('input:checked')].map(i=>i.value))
+    await refresh()
+    return 'Sélection enregistrée sur ce PC.'
+  })
   for(const key of ['ubisoft','battle','ea']){
+    const shortcut=document.createElement('button')
+    shortcut.append(mark(key),platformNames[key])
+    shortcut.onclick=()=>{$('#settings').click();manage(key)}
+    $('#otherAccounts').append(shortcut)
     const row=document.createElement('label')
     const input=document.createElement('input')
     input.type='checkbox'
@@ -203,7 +309,14 @@
     }
     row.append(mark(key),platformNames[key],input)
     toggles.push(input)
-    $('#integrations').append(row)
+    const group=document.createElement('div'),button=document.createElement('button')
+    group.className='service'
+    button.textContent='Gérer'
+    button.dataset.service=key
+    button.setAttribute('aria-label','Gérer '+platformNames[key])
+    button.onclick=()=>manage(key)
+    group.append(row,button)
+    $('#integrations').append(group)
   }
   $('#settings').onclick=()=>{
     compact.checked=localStorage.compactNav==='1'

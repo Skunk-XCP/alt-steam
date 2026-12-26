@@ -65,7 +65,8 @@ app.whenReady().then(async()=>{
     }
     if(!smoke)return app.quit()
   }
-  const fresh=smoke&&process.argv.includes('--check-connection')
+  const checkAccounts=smoke&&process.argv.includes('--check-accounts')
+  const fresh=smoke&&(process.argv.includes('--check-connection')||checkAccounts)
   const online=require('./steam-online')
   const accountFile=path.join(app.getPath('userData'),'sync-steam')
   const account=()=>require('electron').session.fromPartition(online.partition)
@@ -86,10 +87,13 @@ app.whenReady().then(async()=>{
     main.webContents.send('steam-connected')
   })
   let installing=false,scanGeneration=0
+  const accounts=require('./accounts').accounts(main,app.getPath('userData'))
   const updates=require('./updates')
   const portable=app.isPackaged&&process.platform==='win32'&&process.arch==='x64'&&!smoke
   ipcMain.handle('action',async(e,action,id)=>{
     if(e.senderFrame!==main.webContents.mainFrame) throw Error('Accès refusé')
+    if(action==='account')return accounts.command(id)
+    if(action==='openClient')return platforms.openClient(id,shell)
     if(action==='disconnect'){
       scanGeneration++
       fs.rmSync(accountFile,{force:true})
@@ -112,6 +116,7 @@ app.whenReady().then(async()=>{
     }
     if(action==='scan'){
       const generation=++scanGeneration
+      const libraries=accounts.scan()
       if(!fresh)root=findSteam()
       const external=fresh?Promise.resolve([]):platforms.discover().catch(error=>{console.warn('Import des plateformes indisponible',error.code);return null})
       const result=root?scan(root):{games:[],images:new Map(),skipped:0}
@@ -121,9 +126,10 @@ app.whenReady().then(async()=>{
       }
       const items=await external
       if(!items)result.skipped++
-      platforms.merge(result.games,items||[])
+      const extra=await libraries
+      platforms.merge(result.games,[...(items||[]),...extra.items])
       if(generation===scanGeneration)data=result
-      return {games:result.games,skipped:result.skipped,local:!!root,sync}
+      return {games:result.games,skipped:result.skipped,local:!!root,sync,battle:extra.state}
     }
     if(action==='chat') return openChat()
     if(action==='version')return app.getVersion()
@@ -176,6 +182,32 @@ app.whenReady().then(async()=>{
   await main.loadFile('index.html')
   if(smoke){
     await new Promise(resolve=>setTimeout(resolve,1300))
+    if(checkAccounts){
+      try{
+        const run=code=>main.webContents.executeJavaScript(code)
+        const assert=require('node:assert/strict')
+        await run("$('#otherAccounts button').click()")
+        assert.ok(await run("$('#accountPanel').offsetWidth>0 && $('#clientLogin').textContent.includes('Ubisoft')"))
+        await run("$('#settingsBack').click(); $('[data-service=ea]').click()")
+        await new Promise(resolve=>setTimeout(resolve,200))
+        await run("$('#eaManual input').value='Battlefield 3'; $('#eaManual button').click(); $('#saveEA').click()")
+        for(let i=0;i<50&&await run("$('#saveEA').disabled");i++)await new Promise(r=>setTimeout(r,100))
+        assert.equal(await run("$('#play').textContent"),'Ouvrir EA app')
+        await run("$('#settingsBack').click(); $('[data-service=battle]').click(); $('#clientLogin').click()")
+        for(let i=0;i<150;i++){
+          const win=main.getChildWindows()[0]
+          if(win&&!win.webContents.isLoading()&&/login|oauth|authenticator/i.test(win.webContents.getURL())){
+            assert.ok(require('./accounts').battleURL(win.webContents.getURL()))
+            win.destroy()
+            console.log('Accès Ubisoft, import EA sans installation et connexion Battle.net vérifiés')
+            return app.exit(0)
+          }
+          await new Promise(resolve=>setTimeout(resolve,150))
+        }
+        const url=new URL(main.getChildWindows()[0].webContents.getURL())
+        throw Error('Connexion à vérifier '+url.origin+url.pathname)
+      }catch(error){console.error(error);return app.exit(1)}
+    }
     if(fresh){
       try{
         const assert=require('node:assert/strict')

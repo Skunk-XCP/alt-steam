@@ -68,3 +68,18 @@ body:has(#appearance[open]) :is(button,summary,label){transition:none}
 #integrations label{background:none;border:0;padding:5px 2px;color:#e3e7ff;cursor:pointer;font-size:13px}
 #integrations label:hover{color:var(--accent)}
 #integrations input{margin-left:auto;flex:none;accent-color:var(--accent);cursor:pointer}
+#integrations .service{display:flex;align-items:center}
+#integrations .service label{flex:1}
+#appearance .service button{color:var(--accent);font-size:12px;padding:7px;margin-left:10px}
+#accountPanel p{color:var(--muted);font-size:13px;line-height:1.55}
+#accountPanel #accountSummary{font-size:14px;color:var(--accent)}
+#appearance #accountPanel button{width:100%;margin-top:8px;font-size:13px;background:#ffffff09}
+#appearance :is(#clientLogin,#saveEA){background:var(--neon-panel,#382d57);border:1px solid var(--alt-rim)}
+#accountPanel #accountMessage{color:var(--neon-text,#e3cdff)}
+#accountPanel button:disabled{opacity:.55}
+#eaChoices{max-height:175px;overflow:auto;scrollbar-width:thin;margin-top:12px}
+#eaChoices label{font-size:13px;background:transparent;border:none;padding:6px;color:white;overflow-wrap:anywhere}
+#eaChoices input{flex:none;accent-color:var(--accent)}
+#eaManual{display:flex;gap:6px;margin-top:10px}
+#eaManual input{border:1px solid #ffffff30;border-radius:8px;padding:6px}
+#appearance #eaManual button{width:auto;margin:0}

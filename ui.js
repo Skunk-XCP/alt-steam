@@ -60,6 +60,11 @@ function chooseSource(game){
   }))
   const needsSteam=source.platform==='steam'&&!hasSteam
   $('#details').hidden=source.platform!=='steam'||needsSteam
+  if(source.libraryOnly){
+    $('#play').title='Ouvrir la bibliothèque dans '+platformNames[source.platform]
+    $('#play').replaceChildren(lucide.createElement(lucide.ExternalLink),'Ouvrir '+platformNames[source.platform])
+    return
+  }
   $('#play').replaceChildren(lucide.createElement(source.installed?lucide.Play:lucide.Download),needsSteam?'Installer Steam':source.installed?'Jouer':'Installer')
   $('#play').title=needsSteam?'Télécharger le client officiel Steam':(source.installed?'Lancer dans ':'Vérifier l’accès et installer dans ')+platformNames[source.platform]
 }
@@ -194,6 +199,7 @@ function render(){
   $('b').textContent=visible.length
   $('#grid').replaceChildren(...visible.map(g=>tile(g)))
   const welcome=page==='library'&&!query&&!platform&&!friendId&&!games.some(g=>g.sources.some(s=>s.platform==='steam'))
+  $('#welcome').classList.toggle('inlineLogin',!!games.length)
   $('#welcome').hidden=!welcome
   $('#empty').textContent=welcome||visible.length?'':friendId?'Aucun jeu en commun dans cette sélection.':query?'Aucun résultat':onlyStars?'Utilise l’étoile d’un jeu pour l’ajouter aux favoris.':platform?'Aucun jeu installé sur '+platformNames[platform]+'.':'Aucun jeu installé sur ce PC.'
   select(visible.find(g=>g.id===current?.id)||visible[0],false)
@@ -216,6 +222,7 @@ async function refresh(){
   if(ticket!==generation)return
   hasSteam=res.local
   syncState=res.sync
+  $('#integrations').dataset.battle=res.battle
   const warning={empty:'Aucun jeu renvoyé par Steam. Vérifie ton compte ou reconnecte-toi.',partial:'Import incomplet. Actualise la bibliothèque pour réessayer.',error:'Steam est inaccessible. Vérifie ta connexion puis actualise.'}[syncState]
   $('#accountHint').textContent=warning||'Connecte-toi sur la page officielle de Steam pour afficher tes jeux sur ce PC.'
   $('#disconnect').hidden=syncState==='off'

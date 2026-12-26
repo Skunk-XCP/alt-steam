@@ -5,6 +5,11 @@
 #welcome h3{margin:14px 0 8px;font-size:24px;letter-spacing:-.6px}
 #accountHint{color:var(--muted);line-height:1.55;margin-bottom:22px}
 #welcome button{margin:6px auto}
+#otherAccounts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;border-top:1px solid #ffffff16;margin-top:12px;padding-top:10px}
+#welcome #otherAccounts button{margin:0;padding:9px 6px;font-size:13px;gap:6px;color:var(--neon-text,#e3cdff)}
+#otherAccounts button:hover{box-shadow:var(--alt-glow)}
+#welcome.inlineLogin{margin:12px auto;width:fit-content;padding:0;border:0;background:none}
+#welcome.inlineLogin>:not(#connect){display:none}
 #connect{background:var(--accent);color:#090918;font-weight:650;padding:13px 22px}
 #connect:hover,#connect:focus-visible{box-shadow:var(--alt-glow)}
 #connect i{background-color:currentColor}

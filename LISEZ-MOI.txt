@@ -12,8 +12,14 @@ Cette version de test ne possède pas de signature numérique.
    Tu peux aussi choisir le dossier principal de Steam contenant steamapps.
    Le bouton Actualiser permet de relancer la détection.
 
-Alt Steam détecte aussi les jeux du cache Ubisoft Connect et certaines installations
-Battle.net et EA app. Utilise le filtre Plateformes et les logos de la bannière
+Dans Paramètres → Bibliothèques supplémentaires, clique sur Gérer.
+Ubisoft Connect : ouvre ta bibliothèque dans le client et reviens dans Alt Steam.
+Battle.net : la connexion web permet d’importer les titres du compte. Sur un PC
+partagé, déconnecte cette session dans Gérer pour effacer les titres importés.
+EA app : affiche ta bibliothèque dans EA app, lance la lecture des titres visibles
+puis vérifie et enregistre la sélection. Cet import manuel reste sur ce PC.
+Les imports Battle.net et EA sont expérimentaux.
+Utilise le filtre Plateformes et les logos de la bannière
 pour choisir le client. Les jaquettes complémentaires proviennent d’Ubisoft et Steam.
 Les clients officiels gèrent les licences et les téléchargements. Les listes
 peuvent être incomplètes ou contenir des jeux auxquels tu n’as plus accès.

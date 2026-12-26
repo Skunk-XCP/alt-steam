@@ -164,8 +164,8 @@ function merge(games,items){
       games.push(game)
     }
     const existing=game.sources.find(s=>s.platform===platform)
-    if(!existing)game.sources.push({platform,id,installed,steamId})
-    else if(installed&&!existing.installed)Object.assign(existing,{id,installed,steamId})
+    if(!existing)game.sources.push({platform,id,installed,steamId,libraryOnly:!!item.libraryOnly})
+    else if(installed&&!existing.installed)Object.assign(existing,{id,installed,steamId,libraryOnly:false})
     game.installed||=installed
     for(const key of ['cover','hero','logo'])game[key]||=item[key]
   }
@@ -181,6 +181,7 @@ function target(source){
   throw Error('Jeu inconnu')
 }
 async function launch(source,shell){
+  if(source.libraryOnly)return openClient(source.platform,shell)
   const link=target(source)
   if(typeof link==='string')return shell.openExternal(link)
   const file=path.join(process.env['ProgramFiles(x86)'],'Battle.net','Battle.net Launcher.exe')
@@ -191,4 +192,25 @@ async function launch(source,shell){
     child.once('spawn',()=>{child.unref();resolve()})
   })
 }
-module.exports={discover,merge,launch,target,ubisoft,eaGame}
+async function openClient(platform,shell){
+  const x86=process.env['ProgramFiles(x86)']||'C:/Program Files (x86)'
+  const programs=process.env.ProgramFiles||'C:/Program Files'
+  const clients=new Map([
+    ['ubisoft',[path.join(x86,'Ubisoft/Ubisoft Game Launcher/UbisoftConnect.exe'),'https://www.ubisoft.com/fr-fr/ubisoft-connect']],
+    ['battle',[path.join(x86,'Battle.net/Battle.net Launcher.exe'),'https://www.blizzard.com/fr-fr/apps/battle.net/desktop']],
+    ['ea',[path.join(programs,'Electronic Arts/EA Desktop/EA Desktop/EADesktop.exe'),'https://www.ea.com/fr-fr/ea-app']]
+  ])
+  if(!clients.has(platform))throw Error('Plateforme inconnue')
+  let [file,url]=clients.get(platform)
+  if(platform==='ubisoft'&&!fs.existsSync(file)){
+    const reg=await registry()
+    if(local(reg.ubi))file=path.join(reg.ubi,'UbisoftConnect.exe')
+  }
+  if(!fs.existsSync(file)){
+    await shell.openExternal(url)
+    return 'download'
+  }
+  if(await shell.openPath(file))throw Error('Ouverture impossible')
+  return 'opened'
+}
+module.exports={discover,merge,launch,target,ubisoft,eaGame,openClient}

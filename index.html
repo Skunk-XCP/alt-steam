@@ -41,10 +41,11 @@
 <div id="scanStatus" role="status" hidden>Chargement de la bibliothèque…</div>
 <div id="welcome" hidden>
   <img src="neon-32.png" alt="">
-  <h3>Retrouve tes jeux Steam</h3>
+  <h3>Retrouve tes jeux</h3>
   <div id="accountHint" role="status">Connecte-toi sur la page officielle de Steam pour afficher tes jeux sur ce PC.</div>
   <button id="connect"><i class="platformIcon steam"></i>Se connecter à Steam</button>
   <button id="folder">Choisir le dossier Steam</button>
+  <div id="otherAccounts" role="group" aria-label="Autres plateformes"></div>
 </div>
 <section id="hero" hidden>
 <img id="back" alt=""><div class="shade"></div>
@@ -98,6 +99,19 @@
     <button id="chooseFolder">Choisir le dossier Steam</button>
   </div>
   <fieldset id="integrations"><legend>Bibliothèques supplémentaires</legend></fieldset>
+  <div id="accountPanel" hidden>
+    <p id="accountSummary"></p>
+    <p id="accountInstructions"></p>
+    <button id="clientLogin"></button>
+    <button id="syncLibrary">Actualiser la bibliothèque</button>
+    <button id="forgetBattle" hidden>Déconnecter et effacer les titres importés</button>
+    <div id="eaImport" hidden>
+      <div id="eaChoices"></div>
+      <div id="eaManual"><input type="text" maxlength="160" placeholder="Titre manquant" aria-label="Titre manquant"><button>Ajouter</button></div>
+      <button id="saveEA">Enregistrer la sélection</button>
+    </div>
+    <p role="status" id="accountMessage"></p>
+  </div>
   <div id="updates"><span id="version"></span><button id="checkUpdate">Vérifier les mises à jour</button></div>
   <div id="updateStatus" role="status"></div>
 </dialog>

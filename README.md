@@ -46,9 +46,13 @@ Sélectionner un jeu puis Jouer. Chaque client officiel gère ses licences, ses 
 
 Le menu **Plateformes** filtre la bibliothèque. Les logos sur les fiches communes permettent de choisir le client de lancement. Ce choix est mémorisé par jeu. Un filtre de plateforme actif est prioritaire. Les paramètres permettent de masquer chaque bibliothèque supplémentaire. Le temps de jeu, les amis et le panneau de téléchargements concernent Steam.
 
-- **Ubisoft Connect** utilise le cache local de configurations et les installations du registre. Les fiches peuvent inclure des jeux liés à Steam, des offres expirées et des titres retirés. Seul Ubisoft confirme l’accès au lancement. Si le cache est vide, ouvrir Ubisoft Connect puis actualiser Alt Steam.
-- **Battle.net** recherche les installations Windows reconnues avec un fichier `.build.info`. Le lancement utilise Battle.net Launcher dans son dossier standard. Selon l’état du client, il peut être nécessaire de confirmer le lancement.
-- **EA app** recherche les installations locales avec un fichier `__Installer/installerdata.xml` et un identifiant de contenu. Les bibliothèques en ligne EA et Battle.net ne sont pas synchronisées.
+Dans **Paramètres → Bibliothèques supplémentaires**, clique sur **Gérer** à côté d’une plateforme. Les cases à cocher changent uniquement la visibilité. Les trois plateformes sont aussi accessibles depuis une bibliothèque vide.
+
+- **Ubisoft Connect** — Ouvre le client Ubisoft, connecte-toi et affiche ta bibliothèque. Alt Steam relit le cache local au retour. Si nécessaire, clique sur **Actualiser la bibliothèque**. Des titres non installés, des offres expirées ou des jeux liés à Steam peuvent apparaître. Seul Ubisoft confirme l’accès au lancement.
+- **Battle.net** — La connexion facultative utilise le site officiel dans une session web isolée. Alt Steam demande les noms des jeux au démarrage et à chaque actualisation via la page de gestion du compte. Cette intégration expérimentale dépend du site et peut être incomplète. Les noms restent sur ce PC en cas de panne ou de session expirée. **Déconnecter** efface cette session et sa liste locale. Les installations Windows reconnues restent visibles.
+- **EA app** — Après connexion dans le client EA, affiche la bibliothèque au premier plan puis reviens dans Alt Steam. **Lire les titres visibles** propose les libellés accessibles de la fenêtre EA app sous Windows (français ou anglais). Coche les jeux à conserver, ajoute les titres manquants si nécessaire puis enregistre la sélection. Décoche un titre et enregistre à nouveau pour le retirer. L’import est expérimental et manuel. La sélection est locale, commune aux comptes EA du profil Windows. Vérifie-la en cas de changement de compte.
+
+Pour les titres importés sans identifiant de lancement, le bouton ouvre le client officiel ou son site de téléchargement. Les jeux installés localement sont prioritaires à nom identique.
 
 Les visuels complémentaires sont chargés depuis les serveurs d’images Ubisoft et Steam. La détection utilise les fichiers locaux et le registre Windows sans demander d’identifiants. Tester le filtre et le choix de lancement avec `npm start -- --smoke --check-platforms` sur un PC disposant d’un jeu commun à Steam et Ubisoft.
 
