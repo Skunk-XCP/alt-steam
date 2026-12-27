@@ -21,20 +21,56 @@ header:has(#dock:target) a:not(#dock){display:none}
 header:has(#dock:target) b{font-size:0}
 header:has(#dock:target) b::after{content:"Discussion";font-size:14px}
 #dock:target{display:flex}
+#conversationTabs{display:flex;min-width:0;gap:4px;overflow-x:auto;scrollbar-width:none;app-region:no-drag}
+#conversationTabs:empty{display:none}
+header:has(#conversationTabs:not(:empty)) :is(b,#dock span){display:none}
+#conversationTabs button{
+  min-width:64px;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 0 auto;
+  font:600 13px 'Segoe UI';color:#c4c2db;cursor:grab;padding:7px 10px;
+  background:#ffffff09;border:1px solid transparent;border-radius:8px
+}
+#conversationTabs button:is(:hover,:focus-visible,[aria-pressed=true]){
+  color:white;background:var(--neon-panel,#302150);border-color:var(--alt-light)
+}
+#conversationTabs button:active{cursor:grabbing}
 @media(max-width:460px){#dock span{display:none}}
 #preview{display:none}
+#listStatus:not(:empty){margin:25vh 18px 0;text-align:center;color:var(--alt-light);line-height:1.6}
 body:has(#preview:target){box-sizing:border-box;height:100vh;overflow:hidden;border:2px solid var(--alt-violet);background:var(--alt-night);box-shadow:inset 0 0 32px var(--neon,#9740ff)}
 body:has(#preview:target) header{padding-right:16px}
 body:has(#preview:target) header a{display:none}
 #preview:target{display:block;margin:10px;padding:10px 16px;width:42%;border-radius:7px;background:var(--neon-base,#292145);border-bottom:2px solid var(--alt-violet);font-weight:600}
 #preview:after{content:"";position:absolute;inset:auto 16px 16px;height:48px;border-radius:10px;background:#ffffff20}
+#mergeHint{display:none}
+body.merge:has(#preview:target){
+  display:grid;place-items:center;border:2px solid var(--alt-light);border-radius:8px;
+  background:color-mix(in srgb,var(--alt-violet) 12%,transparent);
+  box-shadow:inset 0 0 12px var(--alt-violet),inset 0 0 54px var(--alt-rim)
+}
+body.merge header,body.merge #preview:target{display:none}
+body.merge #mergeHint{
+  display:flex;align-items:center;gap:12px;padding:13px 20px;
+  color:white;font-size:15px;font-weight:600;letter-spacing:.1px;
+  background:linear-gradient(115deg,var(--neon-panel,#302150),var(--alt-night));
+  border:1px solid var(--alt-light);border-radius:14px;box-shadow:var(--alt-halo),0 8px 26px #0008
+}
+#mergeHint svg{color:var(--alt-light);filter:var(--alt-aura)}
 </style></head>
 <body class="chat"><header><img src="neon-256.png" alt="">
 <b>Amis et chat</b>
+<div id="conversationTabs" role="group" aria-label="Conversations détachées"></div>
 <a id="dock" href="https://alt.invalid/dock" title="Raccrocher à la liste d’amis" aria-label="Raccrocher à la liste d’amis">
 <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2.5H4A2 2 0 0 0 2 4.5v11a2 2 0 0 0 2 2h3M18 10H6m4-4-4 4 4 4"/></svg><span>Raccrocher</span></a>
 <a id="swap" href="https://alt.invalid/swap" role="button" aria-label="Amis à droite" title="Intervertir les amis et la conversation">
 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18l-5-5M21 17H3l5 5"/></svg></a>
 <a href="https://alt.invalid/options" aria-label="Options du chat" title="Options du chat">
 <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor"><circle cx="3" cy="10" r="1.55"/><circle cx="10" cy="10" r="1.55"/><circle cx="17" cy="10" r="1.55"/></svg></a></header>
-<div id="preview">Conversation</div></body></html>
+<div id="listStatus" role="status"></div>
+<div id="preview">Conversation</div>
+<div id="mergeHint" role="status">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M6 15H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v1"/>
+    <rect x="7" y="8" width="15" height="13" rx="2"/><path d="M11.5 14.5h6m-3-3v6"/>
+  </svg>
+  Relâcher pour regrouper
+</div></body></html>

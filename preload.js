@@ -39,4 +39,41 @@ window.addEventListener('DOMContentLoaded',()=>{
     maximize.setAttribute('aria-label',maximize.title)
   })
   document.querySelector('header').append(controls)
+  const tabs=document.querySelector('#conversationTabs')
+  if(!tabs||location.hash==='#preview')return
+  ipcRenderer.on('list-status',(_,text)=>{document.querySelector('#listStatus').textContent=text})
+  const send=(id,action)=>ipcRenderer.send('conversation-tab',id,action)
+  let drag
+  function cancel(){
+    if(drag?.active)send(drag.id,'cancel')
+    drag=null
+  }
+  ipcRenderer.on('conversation-tabs',(_,items)=>{
+    tabs.replaceChildren(...items.map(({id,label,active})=>{
+      const btn=document.createElement('button')
+      btn.textContent=btn.title=label
+      btn.setAttribute('aria-pressed',String(active))
+      btn.onclick=()=>send(id,'select')
+      btn.onpointerdown=e=>{
+        if(e.button===0)drag={id,x:e.screenX,y:e.screenY,pointer:e.pointerId}
+      }
+      return btn
+    }))
+    tabs.querySelector('[aria-pressed=true]')?.scrollIntoView({inline:'nearest'})
+  })
+  tabs.onwheel=e=>{tabs.scrollLeft+=e.deltaY}
+  window.addEventListener('pointermove',e=>{
+    if(!drag||drag.active||drag.pointer!==e.pointerId||!(e.buttons&1))return
+    if(Math.hypot(e.screenX-drag.x,e.screenY-drag.y)<6)return
+    tabs.setPointerCapture(e.pointerId)
+    drag.active=true
+    send(drag.id,'drag')
+  })
+  window.addEventListener('pointerup',()=>{
+    if(drag?.active)send(drag.id,'drop')
+    cancel()
+  })
+  window.addEventListener('pointercancel',cancel)
+  window.addEventListener('blur',cancel)
+  window.addEventListener('keydown',e=>{if(e.key==='Escape')cancel()})
 })

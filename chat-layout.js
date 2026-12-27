@@ -8,10 +8,33 @@ if(window.top===window && (
     right=side
     document.documentElement.classList.toggle('alt-right',right)
   })
+  let tabLabel=''
+  function reportLabel(){
+    const items=[...document.querySelectorAll(tabs)]
+    const tab=items.find(el=>el.matches('.active,.selected,[aria-selected=true]')||el.querySelector('.chatTabSelector.active,.chatTabSelector.selected'))||items[0]
+    // textContent sur l'onglet entier concatène le pseudo et le jeu en cours.
+    const name=tab?.querySelector('.playerName,.persona_name,.personaName,.chatRoomName')||
+      tab?.querySelector('.chatTabName')||tab
+    let label=''
+    if(name){
+      const walker=document.createTreeWalker(name,NodeFilter.SHOW_TEXT)
+      while(walker.nextNode()){
+        const node=walker.currentNode
+        if(node.parentElement.closest('.richPresenceLabel,.richPresence,.gameName,.status,.playerStatus,button,svg,[aria-hidden=true]'))continue
+        label=node.textContent.trim().split('\n')[0].slice(0,64)
+        if(label)break
+      }
+    }
+    if(label!==tabLabel){
+      tabLabel=label
+      ipcRenderer.send('alt-tab-label',label)
+    }
+  }
   ipcRenderer.on('alt-floating',(_,value)=>{
     document.documentElement.classList.toggle('alt-floating',value)
+    reportLabel()
   })
-  // Ne transmettre ni l’identité du contact ni le contenu de la discussion.
+  // Seul le libellé de l’onglet est repris dans le bandeau local.
   const testing=location.protocol==='data:'
   const externalFriends=process.argv.includes('--alt-social')
   let socialSpace=0,lastPosition=''
@@ -65,6 +88,7 @@ if(window.top===window && (
     }
   },true)
   document.addEventListener('pointermove',e=>{
+    if(testing&&drag?.active)ipcRenderer.send('alt-test-point',e.screenX,e.screenY)
     if(!drag||drag.id!==e.pointerId||drag.active||(!e.isTrusted&&!testing))return
     if(Math.hypot(e.screenX-drag.x,e.screenY-drag.y)<6)return
     drag.active=true
@@ -97,6 +121,7 @@ if(window.top===window && (
       }
     }
     const empty=listOnly||(!dialogs&&!!friends)||!!dialogs?.querySelector('.emptyChatDialogs')
+    if(!empty)reportLabel()
     if(empty===last)return
     last=empty
     document.documentElement.classList.toggle('alt-compact',empty)
@@ -113,7 +138,7 @@ if(window.top===window && (
     new MutationObserver(()=>{
       if(timer)return
       timer=setTimeout(()=>{timer=null;inspect()},100)
-    }).observe(document.body,{childList:true,subtree:true})
+    }).observe(document.body,{childList:true,subtree:true,characterData:true})
   })
 
   // Le séparateur Steam mesure depuis la gauche. En mode inversé, mesurer depuis la droite.

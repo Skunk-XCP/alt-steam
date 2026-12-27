@@ -45,7 +45,7 @@ function createChat(test) {
   const externalFriends=test&&process.argv.includes('--check-social')
   const social=externalFriends?require('./social-view')(win,test):null
   let primary
-  let preview, replacement
+  let preview
   const isChat=url=>url.origin==='https://steamcommunity.com' && /^\/chat(\/|$)/.test(url.pathname)
   require('./theme-views').attach(win.webContents)
   function size(panel){
@@ -96,10 +96,37 @@ function createChat(test) {
     if(panel.host)panel.host.contentView.removeChildView(panel.view)
     panel.host=host
     host.contentView.addChildView(panel.view)
+    panel.view.setVisible(true)
     host.remote=panel.wc
     if(host===win){primary=panel;social?.attach(panel)}
     if(panel.ready)panel.wc.send('alt-floating',host!==win)
     size(panel)
+  }
+  const members=host=>[...panels].filter(p=>p.host===host)
+  const active=host=>members(host).find(p=>p.wc===host.remote)
+  function tabs(host){
+    if(!host||host.isDestroyed())return
+    const group=members(host)
+    host.webContents.send('conversation-tabs',group.length<2?[]:group.map((p,i)=>({
+      id:p.wc.id,label:p.label||'Discussion '+(i+1),active:p.wc===host.remote
+    })))
+  }
+  function activate(panel,focus=true){
+    const host=panel.host
+    if(host===win&&primary!==panel){
+      primary=panel
+      social?.attach(panel)
+    }
+    host.remote=panel.wc
+    for(const p of members(host))p.view.setVisible(p===panel)
+    size(panel)
+    tabs(host)
+    if(focus&&!test){host.show();panel.wc.focus()}
+  }
+  function remaining(host){
+    const next=active(host)||members(host)[0]
+    if(next)activate(next)
+    else if(host!==win)host.destroy()
   }
   function discard(panel){
     if(preview?.panel===panel)stopPreview()
@@ -107,25 +134,25 @@ function createChat(test) {
     panel.host?.contentView.removeChildView(panel.view)
     if(!panel.wc.isDestroyed())panel.wc.close()
   }
-  function dock(host){
+  function dock(host,whole=true){
     if(win.isDestroyed()||host.isDestroyed())return
     host.saveSize()
-    const panel=[...panels].find(p=>p.host===host)
+    const panel=active(host)
     if(!panel)return
     if(panel.empty){
       discard(panel)
-      host.destroy()
+      remaining(host)
       return
     }
-    // Garder les deux vues vivantes si une autre discussion a été ouverte entre-temps.
-    const previous=primary
-    if(previous.empty)discard(previous)
-    attach(panel,win)
-    if(!previous.empty)attach(previous,host)
-    else host.destroy()
+    if(primary.empty){
+      win.webContents.send('list-status','')
+      discard(primary)
+    }
+    for(const item of whole?members(host):[panel])attach(item,win)
+    remaining(host)
     if(win.isMinimized())win.restore()
     setCompact(false)
-    if(!test){win.show();panel.wc.focus()}
+    activate(panel)
   }
   function position(point,width,height){
     const area=screen.getDisplayNearestPoint(point).workArea
@@ -136,6 +163,12 @@ function createChat(test) {
   function contains(host,point){
     const b=host.getBounds()
     return !host.isMinimized()&&point.x>=b.x&&point.x<b.x+b.width&&point.y>=b.y&&point.y<b.y+b.height
+  }
+  // Le survol et le dépôt doivent désigner exactement la même fenêtre.
+  function mergeTarget(panel,point){
+    if(panel.host===win||active(panel.host)!==panel)return null
+    return BrowserWindow.getAllWindows().find(w=>w!==panel.host&&w!==win&&
+      !w.isDestroyed()&&(test||w.isVisible())&&active(w)?.ready&&contains(w,point))||null
   }
   function stopPreview(){
     if(!preview)return
@@ -150,59 +183,84 @@ function createChat(test) {
     return position(point,size.width,size.height)
   }
   function startPreview(panel){
-    if(preview||replacement||panel.empty||!panel.host)return
+    if(preview||panel.empty||!panel.host)return
     const ghost=new BrowserWindow({
       ...dragBounds(panel,screen.getCursorScreenPoint()),show:false,frame:false,
       skipTaskbar:true,focusable:false,alwaysOnTop:true,opacity:0.62,
-      backgroundColor:'#0b0a19',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}
+      transparent:true,backgroundColor:'#00000000',webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false}
     })
     ghost.setIgnoreMouseEvents(true)
     require('./theme-views').attach(ghost.webContents)
-    const timer=setInterval(()=>{
+    let target=null
+    function follow(){
       if(ghost.isDestroyed()||panel.host.isDestroyed())return stopPreview()
-      const {x,y}=dragBounds(panel,screen.getCursorScreenPoint())
-      ghost.setPosition(x,y)
-    },16)
-    preview={panel,ghost,timer}
+      const point=preview.testPoint||screen.getCursorScreenPoint()
+      const next=mergeTarget(panel,point)
+      if(next!==target){
+        target=next
+        ghost.setOpacity(target?1:0.62)
+        ghost.webContents.executeJavaScript("document.body.classList.toggle('merge',"+!!target+")").catch(()=>{})
+        if(!target)ghost.setBounds(dragBounds(panel,point))
+      }
+      if(target){
+        const bounds=target.getBounds(),current=ghost.getBounds()
+        if(Object.keys(bounds).some(k=>bounds[k]!==current[k]))ghost.setBounds(bounds)
+      }else{
+        const {x,y}=dragBounds(panel,point)
+        ghost.setPosition(x,y)
+      }
+    }
+    preview={panel,ghost}
     ghost.loadFile('chat.html',{hash:'preview'}).then(()=>{
-      if(!test&&!ghost.isDestroyed())ghost.showInactive()
+      if(preview?.ghost!==ghost||ghost.isDestroyed())return
+      follow()
+      preview.timer=setInterval(follow,16)
+      if(!test)ghost.showInactive()
     }).catch(()=>{if(preview?.ghost===ghost)stopPreview()})
-  }
-  function cancelReplacement(){
-    if(!replacement)return
-    clearTimeout(replacement.timeout)
-    discard(replacement.list)
-    replacement=null
-    stopPreview()
   }
   function drop(panel,point){
     const host=panel.host
-    if(panel.empty||!panel.ready||!host||replacement)return
-    if(host!==win&&contains(win,point))return dock(host)
+    if(panel.empty||!panel.ready||!host)return
+    if(host!==win){
+      if(active(host)!==panel)return
+      const target=mergeTarget(panel,point)
+      if(target){
+        stopPreview()
+        attach(panel,target)
+        remaining(host)
+        activate(panel)
+        return
+      }
+      if(contains(win,point))return dock(host,false)
+      if(contains(host,point))return
+      if(members(host).length===1)return host.setBounds(dragBounds(panel,point))
+      stopPreview()
+      floatPanel(panel,point)
+      remaining(host)
+      return
+    }
     if(contains(host,point))return
-    if(host!==win)return host.setBounds(dragBounds(panel,point))
-    // Garder la vue originale à l'écran jusqu'à ce que les contacts soient prêts.
-    const list=createPanel(true)
-    list.view.setBounds({x:0,y:0,width:listWidth,height:win.getContentSize()[1]-48})
-    if(preview){
-      clearInterval(preview.timer)
-      preview.ghost.setBounds(dragBounds(panel,point))
-      preview.ghost.webContents.executeJavaScript("document.querySelector('#preview').textContent='Détachement…'").catch(()=>{})
+    if(members(win).length>1){
+      stopPreview()
+      floatPanel(panel,point)
+      remaining(win)
+      return
     }
-    const fail=()=>{
-      if(replacement?.list!==list)return
-      cancelReplacement()
-      if(!test&&!win.isDestroyed())dialog.showMessageBox(win,{message:'Liste d’amis indisponible. La conversation reste ouverte ici.'})
-    }
-    replacement={panel,list,point,timeout:setTimeout(fail,15000)}
-    list.wc.loadURL(test?panel.wc.getURL():home).catch(fail)
-  }
-  function detach(){
-    const {panel,list,point,timeout}=replacement
-    if(panel!==primary||panel.empty||!panel.ready)return cancelReplacement()
-    clearTimeout(timeout)
-    replacement=null
+    // La discussion est déjà chargée. Ne jamais bloquer son déplacement sur Steam.
     stopPreview()
+    floatPanel(panel,point)
+    const list=createPanel(true)
+    attach(list,win)
+    setCompact(true)
+    list.view.setVisible(false)
+    win.webContents.send('list-status','Chargement des amis…')
+    list.wc.loadURL(test?panel.wc.getURL():home).catch(error=>{
+      if(primary!==list||win.isDestroyed()||list.wc.isDestroyed()||error.code==='ERR_ABORTED')return
+      list.view.setVisible(false)
+      win.webContents.send('list-status','Liste indisponible. Utilise « Recharger le chat » dans le menu ⋯.')
+    })
+  }
+  function floatPanel(panel,point){
     const floating=new BrowserWindow({
       ...dragBounds(panel,point),
       minWidth:400,minHeight:420,show:false,icon:path.join(__dirname,'alt-steam-neon.ico'),
@@ -218,21 +276,31 @@ function createChat(test) {
       e.preventDefault()
       if(url==='https://alt.invalid/dock')dock(floating)
     })
+    bindTabs(floating)
     floating.on('resize',()=>{
-      const current=[...panels].find(p=>p.host===floating)
+      const current=active(floating)
       if(current)size(current)
     })
     floating.on('close',()=>{
-      const current=[...panels].find(p=>p.host===floating)
-      if(current)discard(current)
+      for(const current of members(floating))discard(current)
     })
     attach(panel,floating)
-    attach(list,win)
-    setCompact(true)
     floating.loadFile('chat.html',{hash:'dock'}).then(()=>{
-      if(!test&&!floating.isDestroyed()){floating.show();panel.wc.focus()}
+      if(!floating.isDestroyed()&&active(floating))activate(active(floating))
     }).catch(()=>dock(floating))
   }
+  function bindTabs(host){
+    host.webContents.ipc.on('conversation-tab',(event,id,action)=>{
+      if(event.senderFrame!==host.webContents.mainFrame)return
+      const selected=members(host).find(p=>p.wc.id===id)
+      if(!selected)return
+      if(action==='select')activate(selected)
+      if(action==='drag'){activate(selected,false);startPreview(selected)}
+      if(action==='drop'&&preview?.panel===selected)drop(selected,screen.getCursorScreenPoint())
+      if(action==='cancel'&&preview?.panel===selected)stopPreview()
+    })
+  }
+  bindTabs(win)
   function createPanel(listOnly=false){
     const additionalArguments=test?['--alt-layout-test']:[]
     if(social)additionalArguments.push('--alt-social')
@@ -255,31 +323,45 @@ function createChat(test) {
     wc.on('will-navigate',limit)
     wc.on('will-redirect',limit)
     const validEvent=e=>panels.has(panel)&&e.senderFrame===wc.mainFrame&&layoutPage(new URL(wc.getURL()))
+    wc.ipc.on('alt-tab-label',(event,label)=>{
+      if(!validEvent(event)||typeof label!=='string')return
+      panel.label=label.slice(0,64)
+      tabs(panel.host)
+    })
+    function closeEmpty(){
+      const host=panel.host
+      if(!host)return
+      if(host===win){
+        if(members(win).length===1)return setCompact(true)
+        discard(panel)
+        remaining(win)
+        return
+      }
+      if(active(host)===panel)dock(host)
+      else {discard(panel);tabs(host)}
+    }
     if(social)wc.ipc.on('social-position',(e,pos)=>{
       if(validEvent(e))social.position(panel,pos)
     })
     wc.ipc.on('alt-compact',(event,value)=>{
       if(!validEvent(event)||typeof value!=='boolean')return
       panel.empty=value
-      if(panel===replacement?.list){
-        if(value)detach()
-        return
-      }
-      if(value&&replacement?.panel===panel)cancelReplacement()
-      if(panel===primary)setCompact(value)
-      else if(value)dock(panel.host)
+      if(value)closeEmpty()
+      else if(panel===primary)setCompact(false)
     })
     wc.ipc.on('alt-drag-start',event=>{
       if(validEvent(event))startPreview(panel)
     })
+    if(test)wc.ipc.on('alt-test-point',(event,x,y)=>{
+      if(validEvent(event)&&preview?.panel===panel)preview.testPoint={x,y}
+    })
     wc.ipc.on('alt-drag-end',event=>{
-      if(validEvent(event)&&preview?.panel===panel&&!replacement)stopPreview()
+      if(validEvent(event)&&preview?.panel===panel)stopPreview()
     })
     wc.on('did-start-navigation',(_,url,inPlace,main)=>{
       if(!main||inPlace)return
       panel.ready=false
       social?.position(panel,null)
-      if(replacement?.panel===panel)cancelReplacement()
       if(preview?.panel===panel)stopPreview()
     })
     wc.ipc.on('alt-tab-drop',(event,x,y)=>{
@@ -288,30 +370,33 @@ function createChat(test) {
     })
     wc.on('dom-ready',()=>{
       if(!panels.has(panel))return
+      if(panel===primary&&!win.isDestroyed()){
+        win.webContents.send('list-status','')
+        panel.view.setVisible(true)
+      }
       panel.ready=layoutPage(new URL(wc.getURL()))
       if(panel.ready){
         wc.insertCSS(theme,{cssOrigin:'user'}).catch(console.error)
         wc.send('alt-side',right)
-        wc.send('alt-floating',!!panel.host&&panel!==primary)
-      }else if(panel===replacement?.list)cancelReplacement()
-      else if(panel===primary)setCompact(false)
-      else {panel.empty=true;dock(panel.host)}
+        wc.send('alt-floating',!!panel.host&&panel.host!==win)
+      }else if(panel===primary)setCompact(false)
+      else {panel.empty=true;closeEmpty()}
     })
     return panel
   }
   attach(createPanel(),win)
   function closeDetached(){
-    cancelReplacement()
     stopPreview()
-    for(const panel of panels)if(panel!==primary){
-      panel.host.saveSize()
-      discard(panel)
-      panel.host.destroy()
+    for(const host of new Set([...panels].map(p=>p.host))){
+      if(!host||host===win||host.isDestroyed())continue
+      host.saveSize()
+      for(const panel of members(host))discard(panel)
+      host.destroy()
     }
   }
   win.on('closed',()=>{
     closeDetached()
-    if(!primary.wc.isDestroyed())primary.wc.close()
+    for(const p of panels)if(!p.wc.isDestroyed())p.wc.close()
     panels.clear()
   })
   async function load(){
@@ -336,6 +421,8 @@ function createChat(test) {
       const wc=primary.wc
       if(response!==1||wc.isDestroyed())return
       closeDetached()
+      for(const p of members(win))if(p!==primary)discard(p)
+      tabs(win)
       await wc.loadURL('about:blank')
       await wc.session.clearStorageData()
       await load()
